@@ -1,0 +1,26 @@
+Package: openmediavault-raspi5-whole-disk-backup-and-recovery-tool
+Version: 1.0.0
+Architecture: all
+Maintainer: midians <midians@users.noreply.github.com>
+Section: admin
+Priority: optional
+Depends: openmediavault (>= 8.0), rsync, zstd, dosfstools, e2fsprogs, fdisk, util-linux, python3, smartmontools
+Recommends: rpi-eeprom
+Homepage: https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5
+Plugin-Section: system
+Description: Raspi5 openmediavault whole-disk backup and recovery tool
+ FOR THE RASPBERRY PI VERSION OF OPENMEDIAVAULT ONLY: a Raspberry Pi 5 (or
+ 500 / Compute Module 5) running openmediavault 8 on Raspberry Pi OS Lite
+ 64-bit (Debian 13). It does not make images of PCs or other boards.
+ .
+ Adds the page System > System Image, which makes bootable, compressed
+ images of the whole system disk while the server keeps running, checks and
+ deletes them, and runs on-demand disk health checks. An image can recover the
+ same server or build a new one with its own identity.
+ .
+ Requirements: the system disk must have the standard Raspberry Pi OS layout
+ (MBR partition table, FAT boot partition mounted at /boot/firmware, ext4
+ root), and a separate data disk must be mounted in openmediavault to hold the
+ images, with free space of about 2.5 times the space used on the system disk.
+ .
+ Images contain the server's passwords and keys. Data disks are not included.

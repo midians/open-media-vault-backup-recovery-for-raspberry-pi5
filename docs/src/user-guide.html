@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Media Vault Backup &amp; Recovery for Raspberry Pi 5 – User Guide</title>
+<style>
+:root{
+  --ink:#1d2430; --muted:#5b6574; --line:#d9dee6; --paper:#ffffff; --soft:#f4f6f9;
+  --accent:#e8590c; --code-bg:#161b22; --code-ink:#e6edf3;
+  --good:#2f8f46; --good-bg:#eaf6ed; --warn:#b26b00; --warn-bg:#fff5e0; --bad:#c62828; --bad-bg:#fdecec;
+}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;background:var(--soft);color:var(--ink);font:1rem/1.6 "Noto Sans","DejaVu Sans",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;background:var(--paper);padding:48px 56px 64px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .3rem}
+h2{font-size:1.45rem;margin:2.8rem 0 .8rem;padding-top:1rem;border-top:2px solid var(--line)}
+h3{font-size:1.1rem;margin:1.8rem 0 .5rem}
+p,li{max-width:72ch}
+.sub{color:var(--muted);margin:0 0 1.5rem}
+a{color:#0b5cad}
+code{font-family:"DejaVu Sans Mono","Noto Sans Mono",monospace;font-size:.9em;background:#eef1f5;padding:.05em .35em;border-radius:4px}
+.ph{color:#ffb86b;font-style:italic}
+code .ph{color:var(--accent)}
+.box{border-left:5px solid var(--muted);background:var(--soft);padding:.8rem 1rem;margin:1rem 0;border-radius:0 6px 6px 0}
+.box.warn{border-color:var(--warn);background:var(--warn-bg)}
+.box.bad{border-color:var(--bad);background:var(--bad-bg)}
+.box.good{border-color:var(--good);background:var(--good-bg)}
+.box p{margin:.3rem 0}
+.box strong:first-child{display:block;margin-bottom:.15rem}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:.5rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+td code{white-space:normal;word-break:break-word}
+table.qr td:first-child{width:34%}
+table.ts td:first-child{width:40%}
+table.ts td:nth-child(2){width:25%}
+ol.steps{padding-left:1.4rem}
+ol.steps>li{margin:.55rem 0}
+/* Commands with copy buttons */
+.cmd{position:relative;margin:.6rem 0 1rem}
+.cmd pre{margin:0;background:var(--code-bg);color:var(--code-ink);padding:.85rem 3.2rem .85rem 1rem;border-radius:8px;overflow-x:auto;
+  font:.88rem/1.5 "DejaVu Sans Mono","Noto Sans Mono",monospace;white-space:pre-wrap;word-break:break-all}
+.cmd pre code{background:none;padding:0;color:inherit;font-size:inherit;border-radius:0}
+.cmd pre::before{content:"$ ";color:#7d8590}
+.cmd .where{display:block;font-size:.78rem;color:var(--muted);margin:0 0 .2rem}
+.copy{position:absolute;right:.45rem;bottom:.45rem;width:32px;height:32px;border:1px solid #3d4450;border-radius:6px;
+  background:#262c36;color:#c9d1d9;cursor:pointer;display:grid;place-items:center;padding:0}
+.copy:hover{background:#30363f;color:#fff}
+.copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.copy svg{width:16px;height:16px}
+.copy.done{background:var(--good);border-color:var(--good);color:#fff}
+.copy .tip{position:absolute;right:38px;top:50%;transform:translateY(-50%);background:#000;color:#fff;font-size:.75rem;padding:.15rem .45rem;border-radius:4px;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}
+.copy.done .tip{opacity:1}
+/* Example outputs */
+.out{margin:.6rem 0 1.1rem;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.out .label{font-weight:700;font-size:.85rem;padding:.35rem .8rem;display:flex;gap:.5rem;align-items:center}
+.out .label small{font-weight:400;color:var(--muted)}
+.out.good .label{background:var(--good-bg);color:var(--good)}
+.out.warn .label{background:var(--warn-bg);color:var(--warn)}
+.out.bad .label{background:var(--bad-bg);color:var(--bad)}
+.out pre{margin:0;background:#0f1317;color:#d6dde6;padding:.75rem 1rem;overflow-x:auto;font:.8rem/1.45 "DejaVu Sans Mono","Noto Sans Mono",monospace;white-space:pre-wrap;word-break:break-word}
+.out pre b{color:#fff}
+.out pre .g{color:#5fd17a}.out pre .y{color:#ffc451}.out pre .r{color:#ff6b6b}
+/* Figures with numbered callouts */
+figure{margin:1.2rem 0 1.6rem}
+figure.small img{max-width:560px;margin:0 auto}
+figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block}
+figcaption{font-size:.88rem;color:var(--muted);margin:.4rem 0 .5rem}
+ol.callouts{list-style:none;padding:0;margin:.3rem 0 0;counter-reset:c}
+ol.callouts li{position:relative;padding-left:2.2rem;margin:.35rem 0;max-width:none}
+ol.callouts li::before{counter-increment:c;content:counter(c);position:absolute;left:0;top:.05rem;width:1.55rem;height:1.55rem;border-radius:50%;
+  background:var(--accent);color:#fff;font-weight:700;font-size:.85rem;display:grid;place-items:center;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--accent)}
+.toc{background:var(--soft);border-radius:8px;padding:1rem 1.4rem;margin:1.5rem 0}
+.toc ol{margin:.3rem 0;padding-left:1.3rem}
+.toc li{margin:.15rem 0}
+.choose{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0}
+.choose div{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem}
+.choose h4{margin:0 0 .3rem}
+.choose p{margin:.2rem 0}
+footer{margin-top:3rem;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:1rem}
+@media (max-width:700px){main{padding:24px 18px}.choose{grid-template-columns:1fr}}
+@media print{
+  @page{size:Letter;margin:14mm 14mm 16mm}
+  html{font-size:12.5px}
+  body{background:#fff}
+  main{max-width:none;padding:0}
+  p,li{max-width:none}
+  .copy{display:none}
+  .cmd pre{padding-right:1rem}
+  h2{break-before:page;border-top:none;margin-top:0;padding-top:0}
+  h2.keep{break-before:auto}
+  h2,h3{break-after:avoid}
+  figure,.out,.cmd,.box,table,tr{break-inside:avoid}
+  .choose{break-inside:avoid}
+  figure img{width:auto;max-width:100%;max-height:88mm;margin:0 auto}
+  figure{margin:.8rem 0 1rem}
+  a{color:inherit;text-decoration:none}
+  .toc a::after{content:""}
+}
+.phx{color:var(--accent);font-style:italic}
+.cmd.nosh pre::before{content:""}
+h4{margin:1.4rem 0 .4rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Open Media Vault Backup &amp; Recovery for Raspberry Pi 5</h1>
+<p class="sub"><b>User guide.</b> Make, check, copy and restore a whole-disk system image of an openmediavault 8 server on a Raspberry Pi 5, or use one to build a second server.<br>
+Plugin: <code>openmediavault-raspi5-whole-disk-backup-and-recovery-tool</code> 1.0.0 &nbsp;·&nbsp; December 2026</p>
+
+<div class="box">
+<strong>How to read this guide</strong>
+<p>Each <b>dark box</b> is a command. In the HTML version, click the copy icon on its right to copy it, then paste it into a terminal. Text in <span class="phx">orange italics</span> is a placeholder you must replace with your own value.</p>
+<p>Example outputs are color-coded: <b style="color:var(--good)">green = normal</b>, <b style="color:var(--warn)">amber = worth a look</b>, <b style="color:var(--bad)">red = something is wrong</b>. Outputs labelled <i>captured</i> were recorded on a real Raspberry Pi 5; outputs labelled <i>example</i> show the tool's exact messages with made-up values.</p>
+<p>Numbered orange circles on screenshots match the numbered notes under each picture. In every screenshot and output, names, addresses, disk details and IDs have been replaced with generic ones, such as <code>omv-pi5</code>. Yours will look different.</p>
+</div>
+
+<div class="box bad">
+<strong>Use at your own risk</strong>
+<p>These tools write to disks, and restoring an image <b>erases the disk you choose</b>. They come with no warranty of any kind. Keep a separate backup of anything you can't afford to lose, and read <a href="#s15">section 15</a> to see what has and hasn't been tested.</p>
+</div>
+
+<nav class="toc">
+<b>Contents</b>
+<ol>
+<li><a href="#s1">What the tools do</a></li>
+<li><a href="#s2">Before you start</a></li>
+<li><a href="#s3">Install the plugin</a></li>
+<li><a href="#s4">The System Image page</a></li>
+<li><a href="#s5">Make an image</a></li>
+<li><a href="#s6">Check an image</a></li>
+<li><a href="#s7">Copy the image to another computer</a></li>
+<li><a href="#s8">Recover the same server</a></li>
+<li><a href="#s9">Build a new server from the image</a></li>
+<li><a href="#s10">Check disk health</a></li>
+<li><a href="#s11">Optional: Run buttons in Scheduled Tasks</a></li>
+<li><a href="#s12">Update or remove the plugin</a></li>
+<li><a href="#s13">Troubleshooting</a></li>
+<li><a href="#s14">Quick reference</a></li>
+<li><a href="#s15">What has been tested, license and disclaimer</a></li>
+</ol>
+</nav>
+
+<h2 id="s1" class="keep">1. What the tools do</h2>
+<p>An openmediavault (OMV) server on a Raspberry Pi keeps its whole operating system on one <b>system disk</b>: a microSD card, USB SSD or NVMe SSD. Your media and files are on separate <b>data disks</b>.</p>
+<p><code>raspi5-omv-image</code> copies the system disk into one compressed file, an <b>image</b>, while the server keeps running. If the system disk dies, or an update goes wrong, you write the image to a spare disk and boot from it. The server comes back as it was when the image was made.</p>
+<p><code>raspi5-omv-health</code> checks every disk and the main services, and gives one plain result.</p>
+<p>The <b>plugin</b> installs both commands and adds a page to OMV, <b>System › System Image</b>, so you can use them without a terminal.</p>
+
+<table>
+<tr><th>The image includes</th><th>The image does not include</th></tr>
+<tr><td>Operating system, OMV settings, users and passwords, share settings, plugins, anything else stored on the system disk (such as containers), and Plex settings, libraries and watch history if Plex is installed</td>
+<td>Anything on the data disks: media, shared files and the images themselves. Back those up separately. The Pi's bootloader settings are stored on the board, so they are only listed in the <code>.info</code> file.</td></tr>
+</table>
+
+<div class="choose">
+<div><h4>Recover the same server</h4><p>For when the system disk fails or the system breaks.</p><p>Write the image to a spare disk, swap it in and boot. <a href="#s8">Section 8</a>.</p></div>
+<div><h4>Build a new, separate server</h4><p>A second Pi 5 with the same setup but its own name and identity.</p><p>Write the image and add one small text file before first boot. <a href="#s9">Section 9</a>.</p></div>
+</div>
+
+<div class="box bad">
+<strong>An image contains secrets</strong>
+<p>It holds the server's passwords, SSH keys and any app sign-ins, such as Plex or a VPN. Keep copies on disks you control. Never upload an image, or its <code>.info</code> file, to a public place, and don't attach either to a bug report.</p>
+</div>
+
+<h2 id="s2">2. Before you start</h2>
+<h3>The server</h3>
+<table>
+<tr><th>You need</th><th>Details</th></tr>
+<tr><td>A <b>Raspberry Pi 5</b></td><td>Also accepts a Raspberry Pi 500 or Compute Module 5, which have not been tested. The tool refuses to make images on other computers.</td></tr>
+<tr><td><b>openmediavault 8</b> on Raspberry Pi OS Lite 64-bit (Debian 13)</td><td>This is the Raspberry Pi version of OMV. The PC version of OMV, installed from the ISO, is not supported.</td></tr>
+<tr><td>The standard Raspberry Pi OS disk layout</td><td>An MBR partition table, a small boot partition at <code>/boot/firmware</code> and one <code>ext4</code> system partition. This is what Raspberry Pi Imager creates. The tool checks it and stops if the layout is different.</td></tr>
+<tr><td>A <b>data disk</b> mounted in OMV</td><td>Images are saved there, never on the system disk. Free space needed is about 2.5 times the space used on your system disk.</td></tr>
+<tr><td>Admin access</td><td>The OMV web login, and a user who may use SSH and <code>sudo</code>. In OMV, open <b>Users › Users</b>, edit the user and add the groups <code>_ssh</code> and <code>sudo</code>. SSH itself is under <b>Services › SSH</b>.</td></tr>
+</table>
+<p>These packages are also needed. The installer adds any that are missing, which needs an internet connection: <code>rsync</code>, <code>zstd</code>, <code>dosfstools</code>, <code>e2fsprogs</code>, <code>fdisk</code>, <code>util-linux</code>, <code>python3</code>, <code>smartmontools</code>. Plex is optional.</p>
+<p>Check that your server fits:</p>
+<div class="cmd"><span class="where">On the server</span><pre><code>tr -d '\0' &lt; /proc/device-tree/model; echo; dpkg-query -W openmediavault; findmnt -no SOURCE,FSTYPE /; findmnt -no SOURCE,FSTYPE /boot/firmware</code></pre></div>
+<div class="out good"><div class="label">✔ Normal <small>example</small></div><pre>Raspberry Pi 5 Model B Rev 1.0
+openmediavault	8.9.4-1
+/dev/sdb2 ext4
+/dev/sdb1 vfat</pre></div>
+
+<h3>For restoring</h3>
+<table>
+<tr><th>You need</th><th>Details</th></tr>
+<tr><td>The image file <b>and</b> its <code>.info</code> file</td><td>They come in pairs, for example <code>omv-pi5-2026-12-20_1822.img.zst</code> and <code>omv-pi5-2026-12-20_1822.info</code>. The <code>.info</code> file holds the checksum.</td></tr>
+<tr><td>A spare disk</td><td>A USB SSD is best; a good microSD card also works. It must be at least as big as the image when unpacked: the space used on your system disk plus about 10% and 1 GB. Everything on it is erased. The system grows to fill a larger disk on first boot.</td></tr>
+<tr><td>A computer to write the disk</td><td><b>Any</b> Windows, Mac or Linux computer with Raspberry Pi Imager; or a Linux computer, or the server itself, with <code>raspi5-omv-image restore</code>.</td></tr>
+</table>
+<h3>Open a terminal on the server</h3>
+<p>Windows, Mac and Linux all have the <code>ssh</code> command. Replace the user name and the address with your server's:</p>
+<div class="cmd"><span class="where">On your computer</span><pre><code>ssh <span class="ph">user</span>@<span class="ph">192.168.1.50</span></code></pre></div>
+<p>If you changed the SSH port, add <code>-p <span class="ph">PORT</span></code> after <code>ssh</code>. Commands that start with <code>sudo</code> ask for that user's password; nothing appears while you type it.</p>
+
+<h2 id="s3">3. Install the plugin</h2>
+<p>OMV's <b>System › Plugins</b> page only lists plugins from online repositories, so this one is installed from a terminal. Afterwards it works like any other plugin.</p>
+<h3>Step 1 – Get the file onto the server</h3>
+<p>Either download it on the server:</p>
+<div class="cmd"><span class="where">On the server</span><pre><code>cd /tmp &amp;&amp; wget https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.0_all.deb</code></pre></div>
+<p>or download it on your computer from the <code>dist</code> folder of this project and copy it over:</p>
+<div class="cmd"><span class="where">On your computer, in the folder holding the file</span><pre><code>scp openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.0_all.deb <span class="ph">user</span>@<span class="ph">192.168.1.50</span>:/tmp/</code></pre></div>
+<p>With a different SSH port, add <code>-P <span class="ph">PORT</span></code> (capital P) after <code>scp</code>.</p>
+<h3>Step 2 – Check the download</h3>
+<div class="cmd"><span class="where">On the server</span><pre><code>sha256sum /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.0_all.deb</code></pre></div>
+<p>The long number must match the one in <code>dist/SHA256SUMS</code> in this project. If it doesn't, download the file again.</p>
+<h3>Step 3 – Install it</h3>
+<div class="cmd"><span class="where">On the server</span><pre><code>sudo apt install /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.0_all.deb</code></pre></div>
+<p>If asked <code>Do you want to continue? [Y/n]</code>, press Enter.</p>
+<div class="out good"><div class="label">✔ Normal <small>example, shortened</small></div><pre>Installing:
+  openmediavault-raspi5-whole-disk-backup-and-recovery-tool
+...
+Unpacking openmediavault-raspi5-whole-disk-backup-and-recovery-tool (1.0.0) ...
+<span class="g">Setting up openmediavault-raspi5-whole-disk-backup-and-recovery-tool (1.0.0) ...</span>
+Processing triggers for openmediavault (8.9.4-1) ...
+Updating workbench configuration files ...
+Restarting engine daemon ...</pre></div>
+<p>A <b>Setting up …</b> line, with no line starting <code>E:</code> or <code>Error:</code> after it, means it installed. <code>Restarting engine daemon</code> restarts OMV's background service for a second. File sharing and Plex keep running.</p>
+<div class="out warn"><div class="label">⚠ Harmless notice <small>example</small></div><pre><span class="y">Notice: Download is performed unsandboxed as root as file '/home/user/…_all.deb' couldn't be accessed by user '_apt'. - pkgAcquire::Run (13: Permission denied)</span></pre></div>
+<p><b>What it means:</b> you installed from your home folder, which apt's helper can't read. The plugin still installed. Installing from <code>/tmp</code> avoids the notice.</p>
+<div class="out bad"><div class="label">✘ Something is wrong <small>example</small></div><pre><span class="r">E: Unsupported file openmediavault-raspi5-…_all.deb given on commandline</span></pre></div>
+<p><b>What to do:</b> give the full path, starting with <code>/tmp/</code>, and check the file is there.</p>
+<div class="out bad"><div class="label">✘ Something is wrong <small>example</small></div><pre><span class="r">Unsatisfied dependencies:
+ openmediavault-raspi5-whole-disk-backup-and-recovery-tool : Depends: openmediavault (&gt;= 8.0) but it is not installable
+E: Unable to satisfy dependencies.</span></pre></div>
+<p><b>What to do:</b> that computer isn't an openmediavault 8 server. If another package is named instead, the server needs internet access to fetch it.</p>
+<div class="out bad"><div class="label">✘ Wrong computer</div><pre><span class="r">WARNING: this plugin is only for a Raspberry Pi 5. It will not make images on this computer.</span></pre></div>
+<p><b>What to do:</b> remove the plugin (<a href="#s12">section 12</a>) and install it on a Raspberry Pi 5.</p>
+<h3>Step 4 – Open the new page</h3>
+<ol class="steps">
+<li>Reload the OMV page in your browser with <b>Ctrl+F5</b> (Mac: <b>Cmd+Shift+R</b>). The install ends your login.</li>
+<li>Log in, then open <b>System › System Image</b>.</li>
+</ol>
+<div class="box"><strong>Without the plugin</strong><p>The two commands also work on their own. Copy <code>raspi5-omv-image</code> and <code>raspi5-omv-health</code> from the <code>tools</code> folder to the server, then run <code>sudo install -m 755 raspi5-omv-image raspi5-omv-health /usr/local/sbin/</code> in the folder holding them.</p></div>
+
+<h2 id="s4">4. The System Image page</h2>
+<figure><img src="{{IMG:plugin-page}}" alt="System Image page listing three images"><figcaption>Figure 1 – System › System Image</figcaption>
+<ol class="callouts">
+<li><b>System › System Image</b> in the left menu.</li>
+<li>The saved images, newest first. Click a row to select it.</li>
+<li><b>Create image</b>: makes a new image.</li>
+<li><b>Check image</b>: checks the selected image. Greyed out until you select one.</li>
+<li><b>Delete</b>: deletes the selected image. Greyed out until you select one.</li>
+<li><b>Disk health</b>: a menu with the health check and disk scans.</li>
+<li><b>Reload</b>: refreshes the list.</li>
+</ol></figure>
+<p>A tick under <b>Plex artwork</b> means the image includes Plex's posters and thumbnails. It stays empty if Plex isn't installed.</p>
+<div class="box"><strong>Restoring is deliberately not on the page</strong><p>Writing a disk from a web page is too easy to get wrong with one click. To restore, follow <a href="#s8">section 8</a>.</p></div>
+
+<h2 id="s5">5. Make an image</h2>
+<p>Make a fresh image after any big change, such as OMV updates, new plugins or new shares, and <b>before</b> a risky one. The server keeps running. Images go to a <code>system-images</code> folder on the data disk with the most free space. The newest 3 are kept, and older ones are deleted automatically.</p>
+<p>On the test server, with 24 GB in use, it took about 9 minutes and made a 17 GB file.</p>
+<h3>Option A – on the System Image page (easiest)</h3>
+<ol class="steps">
+<li>Open <b>System › System Image</b> and click <b>Create image</b> (the camera icon).</li>
+<li>In the window that opens, click <b>Start</b>. Before you do, OMV shows a few lines of joke text ("REQUEST ACCESS TO MASTER CONTROL PROGRAM…"); ignore them.</li>
+<li>Wait for the line that starts with <b>DONE</b>, then click <b>Close</b>.</li>
+</ol>
+<figure><img src="{{IMG:plugin-create}}" alt="Create system image window after a successful run"><figcaption>Figure 2 – A finished image</figcaption>
+<ol class="callouts">
+<li>The size of the image, the disk being copied and the folder it is saved in.</li>
+<li>Plex's databases are copied safely while Plex keeps running. This line only appears if Plex is installed.</li>
+<li>The <code>e2fsck</code> line, and <code>mkfs.fat: Warning: lowercase labels…</code> near the top, are normal.</li>
+<li>With more than 3 images, the oldest is removed.</li>
+<li><b>DONE</b> and the new image's name mean it worked. Copy it to another computer too (<a href="#s7">section 7</a>).</li>
+<li><b>Close</b>, then click <b>Reload</b> (Figure 1, number 7) to see it in the list.</li>
+</ol></figure>
+<h3>Option B – from a terminal</h3>
+<div class="cmd"><span class="where">On the server</span><pre><code>sudo raspi5-omv-image create</code></pre></div>
+<div class="out good"><div class="label">✔ Normal <small>captured, names changed</small></div><pre>[20:53:54] Creating a 27 GB image of /dev/sdb (24544 MB in use) in /srv/dev-disk-by-uuid-11111111-2222-3333-4444-555555555555/system-images
+mkfs.fat: Warning: lowercase labels might not work properly on some systems
+[20:53:55] Copying the system (pass 1 of 2)
+[20:56:17] Copying the system (pass 2 of 2)
+[20:56:27] Saving a consistent copy of the Plex databases (Plex keeps running)
+[20:56:28] Checking the image
+e2fsck 1.47.2 (1-Jan-2025)
+[20:56:31] Compressing
+<span class="g">[21:02:25] DONE: /srv/dev-disk-by-uuid-11111111-2222-3333-4444-555555555555/system-images/omv-pi5-2026-12-20_2053.img.zst (16G). Copy it to another device as well.</span></pre></div>
+<div class="out bad"><div class="label">✘ Something is wrong <small>example</small></div><pre><span class="r">ERROR: not enough free space in /srv/dev-disk-by-uuid-11111111-2222-3333-4444-555555555555/system-images: need 55 GB</span></pre></div>
+<p><b>What to do:</b> the tool needs room for the unpacked image twice while it works. Free up space on the data disk or delete an old image, then run it again.</p>
+<div class="out bad"><div class="label">✘ Something is wrong <small>captured, names changed</small></div><pre><span class="r">ERROR: another raspi5-omv-image is already running</span></pre></div>
+<p><b>What to do:</b> wait for the other run to finish. The second run did nothing.</p>
+<div class="out bad"><div class="label">✘ Something is wrong <small>example</small></div><pre>[09:12:40] Checking the image
+  MISSING etc/openmediavault/config.xml
+<span class="r">ERROR: the image failed its checks</span></pre></div>
+<p><b>What to do:</b> no new image was saved, and older images are untouched. The running system may itself be damaged. Run the health check (<a href="#s10">section 10</a>) and keep your last good image safe.</p>
+<div class="box warn"><strong>Databases other than Plex's</strong><p>The system is copied while it runs. Plex's own databases get a special safe copy; other databases on the system disk, such as those inside Docker or Podman containers, are copied as ordinary files. For those, stop the container while the image is made, or use the app's own backup as well.</p></div>
+
+<h2 id="s6">6. Check an image</h2>
+<p>This proves an image is complete and undamaged without writing any disk. It unpacks the image temporarily and checks its checksum, file systems, boot settings, OMV configuration and, if present, the Plex database. It took 3–4 minutes on the test server.</p>
+<h3>Option A – on the System Image page</h3>
+<p>Click an image to select it, then click <b>Check image</b> (the badge icon). The check starts straight away.</p>
+<figure><img src="{{IMG:plugin-check}}" alt="Check system image window showing GOOD"><figcaption>Figure 3 – A finished check</figcaption>
+<ol class="callouts"><li><b>GOOD</b>: the image passed every check.</li><li>The <code>e2fsck</code> line is normal.</li><li>Click <b>Close</b>. <b>END OF LINE</b> is just how OMV marks the end of the output.</li></ol></figure>
+<h3>Option B – from a terminal</h3>
+<p>List the images, then check one by its full path:</p>
+<div class="cmd"><span class="where">On the server</span><pre><code>sudo raspi5-omv-image list</code></pre></div>
+<div class="out good"><div class="label">✔ Normal <small>captured, names changed</small></div><pre>-rw------- 1 root root 16G Dec 20 20:56 /srv/dev-disk-by-uuid-11111111-2222-3333-4444-555555555555/system-images/omv-pi5-2026-12-20_2053.img.zst
+-rw------- 1 root root 16G Dec 20 18:25 /srv/dev-disk-by-uuid-11111111-2222-3333-4444-555555555555/system-images/omv-pi5-2026-12-20_1822.img.zst</pre></div>
+<div class="cmd"><span class="where">On the server</span><pre><code>sudo raspi5-omv-image verify <span class="ph">/srv/dev-disk-by-uuid-…/system-images/omv-pi5-2026-12-20_1822.img.zst</span></code></pre></div>
+<div class="out good"><div class="label">✔ Normal <small>captured</small></div><pre>[21:02:39] Checking the image's checksum
+[21:03:16] Unpacking
+e2fsck 1.47.2 (1-Jan-2025)
+<span class="g">[21:05:30] GOOD: checksum, file systems, boot settings, OMV config and Plex database all check out</span></pre></div>
+<div class="out bad"><div class="label">✘ Something is wrong <small>example</small></div><pre>[17:02:10] Checking the image's checksum
+<span class="r">ERROR: checksum mismatch: this image is damaged</span></pre></div>
+<p><b>What to do:</b> don't use this copy. Use another image, or copy it again from a good one.</p>
+<div class="out bad"><div class="label">✘ Something is wrong <small>example</small></div><pre><span class="r">ERROR: the .info file that belongs to this image is missing</span></pre></div>
+<p><b>What to do:</b> the <code>.info</code> file must sit next to the image, with the same name. Copy it across too.</p>
+
+<h3>Delete an image</h3>
+<figure class="small"><img src="{{IMG:plugin-delete}}" alt="Delete confirmation"><figcaption>Figure 4 – Select an image, click <b>Delete</b> (the bin icon), and OMV asks you to confirm</figcaption>
+<ol class="callouts"><li>The highlighted image is the one that will be deleted. Check its date.</li><li>OMV's question.</li><li><b>Yes</b> deletes the image and its <code>.info</code> file for good.</li><li><b>No</b> cancels.</li></ol></figure>
+
+<h2 id="s7">7. Copy the image to another computer</h2>
+<div class="box warn"><strong>Why this matters</strong><p>Images are saved on a data disk in the server. If the server is lost, stolen or damaged, they go with it. Keep at least one copy somewhere else.</p></div>
+<h3>Mac or Linux</h3>
+<p>Only the administrator can read the image files, so this command asks for your server password, then copies the image and its <code>.info</code> file into the current folder. Replace the four placeholders: the image name without its ending, the user, the address and the folder shown by <code>raspi5-omv-image list</code>.</p>
+<ol class="steps">
+<li><div class="cmd"><span class="where">On your computer, in the folder where you want the image</span><pre><code>F=<span class="ph">omv-pi5-2026-12-20_1822</span>; S=<span class="ph">user@192.168.1.50</span>; D=<span class="ph">/srv/dev-disk-by-uuid-…/system-images</span>; printf 'Server password: '; stty -echo; read -r P; stty echo; echo; printf '%s\n' "$P" | ssh "$S" "sudo -S -p '' tar -C '$D' -cf - '$F.img.zst' '$F.info'" | tar -xvf -; unset P</code></pre></div>
+If your SSH login also uses a password, <code>ssh</code> asks for it separately. With a different SSH port, write <code>ssh -p <span class="ph">PORT</span> "$S"</code>.</li>
+<li>Check the copy is intact. On a Mac, use <code>shasum -a 256</code> in place of <code>sha256sum</code>.
+<div class="cmd"><span class="where">On your computer, same terminal</span><pre><code>[ "$(sha256sum "$F.img.zst" | cut -d' ' -f1)" = "$(sed -n 's/^sha256=//p' "$F.info")" ] &amp;&amp; echo "MATCH - the copy is intact" || echo "MISMATCH - do not use this copy"</code></pre></div></li>
+</ol>
+<div class="out good"><div class="label">✔ Normal <small>example</small></div><pre>omv-pi5-2026-12-20_1822.img.zst
+omv-pi5-2026-12-20_1822.info
+<span class="g">MATCH - the copy is intact</span></pre></div>
+<div class="out bad"><div class="label">✘ Something is wrong <small>example</small></div><pre>Sorry, try again.
+sudo: no password was provided
+sudo: 1 incorrect password attempt
+tar: This does not look like a tar archive
+tar: Exiting with failure status due to previous errors</pre></div>
+<p><b>What to do:</b> the server password was wrong, or that user may not use <code>sudo</code> (<a href="#s2">section 2</a>). Run it again.</p>
+<div class="out bad"><div class="label">✘ Something is wrong</div><pre><span class="r">MISMATCH - do not use this copy</span></pre></div>
+<p><b>What to do:</b> the copy was interrupted or damaged. Delete both files from your computer and copy them again.</p>
+<h3>Windows, or without the network</h3>
+<p>Plug a USB disk into the server, mount it in OMV under <b>Storage › File Systems</b>, and copy both files to it. Then unmount it in OMV before you unplug it.</p>
+<div class="cmd"><span class="where">On the server</span><pre><code>sudo cp -v <span class="ph">/srv/dev-disk-by-uuid-…/system-images/omv-pi5-2026-12-20_1822</span>.{img.zst,info} <span class="ph">/srv/dev-disk-by-uuid-USB-DISK</span>/</code></pre></div>
+
+<h2 id="s8">8. Recover the same server</h2>
+<p>Use this when the system disk has failed, the server no longer boots, or an update broke something. Your data disks are not touched.</p>
+<h3>Step 1 – Write the image to a spare disk</h3>
+<p>Pick <b>one</b> of these methods.</p>
+<h4>Method 1: Raspberry Pi Imager (any Windows, Mac or Linux computer)</h4>
+<p>Install Imager from <code>raspberrypi.com/software</code>; on Ubuntu or Debian you can run <code>sudo apt install rpi-imager</code>. Connect the spare disk, then open Imager. These screenshots are from Imager 1.8.5; newer versions look different but ask for the same things.</p>
+<figure class="small"><img src="{{IMG:imager-01-start}}" alt="Imager start screen"><figcaption>Figure 5 – Imager's start screen. Work left to right.</figcaption><ol class="callouts"><li><b>Choose Device</b>: which Pi the disk is for.</li><li><b>Choose OS</b>: the image file.</li><li><b>Choose Storage</b>: the spare disk to write.</li><li><b>Next</b> becomes clickable once all three are chosen.</li></ol></figure>
+<figure class="small"><img src="{{IMG:imager-02-device}}" alt="Choose Device list"><figcaption>Figure 6 – Choose Device</figcaption><ol class="callouts"><li>Pick <b>Raspberry Pi 5</b>.</li></ol></figure>
+<figure class="small"><img src="{{IMG:imager-03-os}}" alt="Choose OS list scrolled to the bottom"><figcaption>Figure 7 – Choose OS, scrolled to the bottom of the list</figcaption><ol class="callouts"><li>Pick <b>Use custom</b>.</li></ol></figure>
+<figure class="small"><img src="{{IMG:imager-04-file}}" alt="File picker showing the image"><figcaption>Figure 8 – The file picker</figcaption><ol class="callouts"><li>Go to the folder holding the image.</li><li>Click the <code>.img.zst</code> file. Imager reads it directly, so there is no need to unpack it.</li><li>Click <b>Open</b>.</li></ol></figure>
+<figure class="small"><img src="{{IMG:imager-05-chosen}}" alt="Imager with device and image chosen"><figcaption>Figure 9 – Back on the start screen</figcaption><ol class="callouts"><li>Shows <b>RASPBERRY PI 5</b>.</li><li>Shows the image's file name. Check it is the one you meant.</li><li>Now click <b>Choose Storage</b>.</li></ol></figure>
+<figure class="small"><img src="{{IMG:imager-06-storage}}" alt="Storage list"><figcaption>Figure 10 – Choose Storage</figcaption><ol class="callouts"><li>Pick the <b>spare disk</b>. Imager shows its model, label and size.</li><li>Never pick a disk you use, like <b>MY-DATA</b> here. If the spare disk isn't listed, it isn't connected.</li></ol></figure>
+<p>Then click <b>Next</b>.</p>
+<figure class="small"><img src="{{IMG:imager-07-customise}}" alt="Use OS customisation question"><figcaption>Figure 11 – The customisation question</figcaption><ol class="callouts"><li>Click <b>NO</b>. The image already has all of your server's settings.</li><li>Never choose <b>Edit settings</b> or <b>Yes</b>: they would change the user, password, Wi-Fi and SSH settings inside the image.</li></ol></figure>
+<figure class="small"><img src="{{IMG:imager-08-warning}}" alt="Erase warning"><figcaption>Figure 12 – The last check before writing</figcaption><ol class="callouts"><li>Read the disk name. It must be the spare disk.</li><li><b>YES</b> erases that disk and writes the image.</li><li><b>NO</b> goes back without writing anything.</li></ol></figure>
+<figure class="small"><img src="{{IMG:imager-09-writing}}" alt="Imager writing"><figcaption>Figure 13 – Writing. This took about 22 minutes on a USB stick; a USB SSD is usually faster.</figcaption><ol class="callouts"><li>Progress.</li><li><b>Cancel write</b> stops it, but leaves the disk unusable until it is written again.</li></ol></figure>
+<figure class="small"><img src="{{IMG:imager-10-verifying}}" alt="Imager verifying"><figcaption>Figure 14 – Verifying: Imager reads the disk back and compares it with the image</figcaption><ol class="callouts"><li>Progress of the check.</li><li><b>Cancel verify</b>: don't. This check is what proves the disk was written correctly.</li></ol></figure>
+<figure class="small"><img src="{{IMG:imager-11-done}}" alt="Write Successful"><figcaption>Figure 15 – Finished</figcaption><ol class="callouts"><li><b>Write Successful</b>, naming the image and the disk.</li><li>Click <b>Continue</b>. Imager has already ejected the disk, so you can unplug it and go to <a href="#s8b">step 2</a>.</li></ol></figure>
+<div class="box"><strong>Imager doesn't offer the .img.zst file?</strong><p>Unpack it first, with <code>zstd</code> installed, and select the resulting <code>.img</code> file instead:</p>
+<div class="cmd"><pre><code>zstd -d <span class="ph">omv-pi5-2026-12-20_1822</span>.img.zst</code></pre></div></div>
+
+<h4>Method 2: <code>raspi5-omv-image restore</code> (Linux, or the server itself)</h4>
+<p>This checks the image first, refuses to touch the running system disk or any disk the server uses, and reads the disk back afterwards to prove it was written correctly.</p>
+<ol class="steps">
+<li>Connect the spare disk and find its name, in OMV under <b>Storage › Disks</b> (Figure 16) or with <code>lsblk</code>.</li>
+</ol>
+<figure><img src="{{IMG:disks}}" alt="OMV Storage Disks page"><figcaption>Figure 16 – Storage › Disks. These three belong to the example server; a spare disk would appear as a fourth row.</figcaption>
+<ol class="callouts">
+<li>Open <b>Storage › Disks</b>.</li>
+<li><b>Device</b> is the name you will type, such as <code>/dev/sdc</code>. Never use one of the server's own disks.</li>
+<li><b>Serial Number</b>: the tool asks you to type the spare disk's serial, to confirm you picked the right one.</li>
+<li><b>Capacity</b> must be large enough (<a href="#s2">section 2</a>).</li>
+</ol></figure>
+<div class="cmd"><span class="where">On the server or the Linux computer</span><pre><code>lsblk -d -o NAME,SIZE,MODEL,SERIAL</code></pre></div>
+<div class="out good"><div class="label">✔ Normal <small>example, with a spare USB SSD plugged in</small></div><pre>NAME      SIZE MODEL               SERIAL
+sda       1.8T Example SSD 2TB     SN-DATA-0001
+sdb     119.2G Example SSD 128GB   SN-SYSTEM-0001
+<b>sdc      58.6G Spare SSD           SN-SPARE-0001</b>   &lt;- the spare disk
+nvme0n1   1.8T Example NVMe 2TB    SN-NVME-0001</pre></div>
+<ol class="steps" start="2">
+<li>Write the image, replacing the file name and the disk name:
+<div class="cmd"><span class="where">On the server</span><pre><code>sudo raspi5-omv-image restore <span class="ph">/srv/dev-disk-by-uuid-…/system-images/omv-pi5-2026-12-20_1822.img.zst</span> /dev/<span class="ph">sdc</span></code></pre></div>
+On another Linux computer with <code>zstd</code> installed, use the copy in this project's <code>tools</code> folder:
+<div class="cmd"><span class="where">On a Linux computer</span><pre><code>sudo ./tools/raspi5-omv-image restore <span class="ph">omv-pi5-2026-12-20_1822.img.zst</span> /dev/<span class="ph">sdc</span></code></pre></div></li>
+<li>Type the serial number exactly as shown, then press Enter.</li>
+</ol>
+<div class="out good"><div class="label">✔ Normal <small>example</small></div><pre>[15:10:02] Checking the image's checksum
+
+NAME  SIZE FSTYPE LABEL MODEL     SERIAL
+sdc  58.6G              Spare SSD SN-SPARE-0001
+
+EVERYTHING on /dev/sdc will be ERASED. This cannot be undone.
+Type the disk's serial (SN-SPARE-0001) to continue: <b>SN-SPARE-0001</b>
+[15:11:05] Writing
+29842735104 bytes (30 GB, 28 GiB) copied, 1260 s, 23.7 MB/s
+[15:32:10] Reading it back to make sure it was written correctly
+<span class="g">[15:41:55] DONE. This disk has the same IDs as the original: never boot with both connected.</span></pre></div>
+<p>The refusals below are <b>safety stops</b>, not faults. Nothing is written when you see one:</p>
+<div class="out bad"><div class="label">✘ Refused – nothing was written <small>captured in testing</small></div><pre><span class="r">ERROR: /dev/sdb is the running system disk</span>
+<span class="r">ERROR: /dev/sda is in use (mounted); refusing</span>
+<span class="r">ERROR: /dev/sdb2 is a partition; give the whole disk</span>
+<span class="r">ERROR: cancelled; nothing was written</span></pre></div>
+<table>
+<tr><th>Message</th><th>What to do</th></tr>
+<tr><td><code>is the running system disk</code> / <code>in use (mounted)</code> / <code>belongs to this server</code></td><td>You picked a disk that is in use. Check the disk name again. If a desktop computer mounted the spare disk by itself, unmount it first.</td></tr>
+<tr><td><code>is a partition; give the whole disk</code></td><td>Use <code>/dev/sdc</code>, not <code>/dev/sdc1</code>.</td></tr>
+<tr><td><code>cancelled; nothing was written</code></td><td>The serial didn't match. Run the command again and type it carefully.</td></tr>
+<tr><td><code>is too small: need N GB</code></td><td>Use a bigger disk.</td></tr>
+<tr><td><code>the disk does not match the image; do not use it</code></td><td>The disk or its USB adapter is faulty. Try another.</td></tr>
+</table>
+
+<h3 id="s8b">Step 2 – Swap the disk and boot</h3>
+<ol class="steps">
+<li>Shut the server down: the <b>⏻</b> button at the top right of OMV › <b>Shutdown</b>, or <code>sudo poweroff</code>. Wait until the Pi has stopped.</li>
+<li>Remove the old system disk and connect the newly written one in <b>the same place</b>.</li>
+<li>Power on. The first boot takes a few minutes longer while the system grows to fill the disk.</li>
+<li>Open OMV at its usual address and log in as normal. Then run the health check (<a href="#s10">section 10</a>).</li>
+</ol>
+<div class="box bad"><strong>Never boot with both disks connected</strong><p>The restored disk is an exact twin of the original, including its disk IDs. With both connected, the Pi may start from a mix of the two. Keep the old disk unplugged, or wipe it, once the new one works.</p></div>
+<div class="box"><strong>Changed from microSD to USB or NVMe?</strong><p>The Pi must be set to boot from it. That setting is on the board, not in the image: <code>sudo raspi-config</code> › Advanced Options › Boot Order. Your old setting is recorded as <code>BOOT_ORDER</code> in the <code>.info</code> file.</p></div>
+<div class="box"><strong>Changes since the image was made are not included</strong><p>Settings go back to how they were on the image's date. Files on the data disks are unaffected.</p></div>
+
+<h2 id="s9">9. Build a new server from the image</h2>
+<p>This makes a second Raspberry Pi 5 with the same setup (users, share settings, plugins, Plex libraries) but its own name, network identity, SSH keys and Plex identity, so both can be on one network.</p>
+<ol class="steps">
+<li>Write the image to the new Pi's disk as in <a href="#s8">section 8, step 1</a>.</li>
+<li>Unplug the disk and plug it back into your <b>computer</b>. A small drive named <b>bootfs</b> appears; Windows and Mac can open it.</li>
+<li>In <b>bootfs</b>, make a copy of <code>omv-clone.example.txt</code> named <b><code>omv-clone.txt</code></b>. Edit its first line to the new server's name: 1–15 letters, digits or dashes, no spaces.
+<div class="cmd nosh"><span class="where">First line of omv-clone.txt</span><pre><code>HOSTNAME=<span class="ph">omv-pi5-2</span></code></pre></div></li>
+<li>Eject the disk safely, put it in the new Pi and power on. The Pi restarts <b>once by itself</b>. Give it about 5 minutes.</li>
+<li>Find its address in your router's list of connected devices, then open <code>http://<span class="ph">new-address</span></code>.</li>
+</ol>
+<p>On <b>bootfs</b>, the file is renamed <code>omv-clone.done.txt</code> once the change has worked. If it is still called <code>omv-clone.txt</code>, the name was not accepted and the Pi kept the original identity. <b>Switch it off before it clashes with the first server</b>, and fix the name.</p>
+<h3>Afterwards, on the new server</h3>
+<table>
+<tr><th>Item</th><th>What to do</th></tr>
+<tr><td>Passwords</td><td>They are copied from the first server. Change them.</td></tr>
+<tr><td>Fixed IP address</td><td>If the first server has a static address set in OMV, the new one starts with the same address. Keep the first one off until you have changed it under <b>Network › Interfaces</b>.</td></tr>
+<tr><td>Data disks</td><td>OMV still expects the first server's data disks. Under <b>Storage › File Systems</b>, add the new Pi's own disks, then point the shared folders at them.</td></tr>
+<tr><td>Plex</td><td>Signed out. Open <code>http://<span class="ph">new-address</span>:32400/web</code> and sign in.</td></tr>
+<tr><td>Tailscale</td><td>Signed out. Run <code>sudo tailscale up</code> and sign in.</td></tr>
+<tr><td>Other VPNs, cloud or remote-access apps</td><td><b>Not reset by this tool.</b> Remove and re-register each one, or it may pose as the first server.</td></tr>
+<tr><td>SSH</td><td>The new server has new keys, so your computer asks you to accept them once.</td></tr>
+</table>
+
+<h2 id="s10">10. Check disk health</h2>
+<p>Run this now and then, and after any restore. Scans only read the disks, so sharing and Plex keep working.</p>
+<figure class="small"><img src="{{IMG:plugin-health}}" alt="Disk health menu"><figcaption>Figure 17 – The Disk health menu on the System Image page</figcaption>
+<ol class="callouts"><li>The <b>Disk health</b> button.</li><li><b>Health check</b>: the status of every disk and key service, in seconds.</li><li><b>Quick disk scan</b>: a short self-test on every disk, about 3 minutes.</li><li><b>Full disk scan</b>: tests every part of every disk. 30 minutes or more; several hours for large hard disks.</li></ol></figure>
+<p>The same checks from a terminal:</p>
+<div class="cmd"><span class="where">On the server – health check</span><pre><code>sudo raspi5-omv-health</code></pre></div>
+<div class="cmd"><span class="where">On the server – quick scan</span><pre><code>sudo raspi5-omv-health short</code></pre></div>
+<div class="cmd"><span class="where">On the server – full scan</span><pre><code>sudo raspi5-omv-health long</code></pre></div>
+<figure><img src="{{IMG:health-result}}" alt="Health check result ALL GOOD"><figcaption>Figure 18 – A health check result. This one was started from Scheduled Tasks (<a href="#s11">section 11</a>); the System Image page shows the same report. Scroll up in the window for the first disk.</figcaption>
+<ol class="callouts">
+<li>One block per disk: name, model and serial, then <b>Health OK</b>, temperature, life used and <b>bad blocks 0</b>.</li>
+<li><b>Last self-test</b> shows the latest scan. Some cheap drives can't run self-tests, so a full scan reads every block of them instead.</li>
+<li><b>System</b>: services should say <b>active</b> and data disks <b>mounted</b>. Plex is only listed if installed.</li>
+<li><b>RESULT</b> is the line to look at: <b>ALL GOOD</b>, <b>OK, with warnings</b> or <b>PROBLEM FOUND</b>.</li>
+<li><b>Close</b> the window when done.</li>
+</ol></figure>
+<div class="out good"><div class="label">✔ Normal <small>captured, disk details changed</small></div><pre>OMV health check  2026-12-20 21:02
+
+/dev/sda  Example SSD 2TB  (serial SN-DATA-0001)
+  Health OK | 35 C | 1% of life used | 1200 h on | bad blocks 0
+  Power cycles 60, unclean power losses 2 | cable errors 0
+  Last self-test: Extended offline: Completed without error
+/dev/sdb  Example SSD 128GB  (serial SN-SYSTEM-0001)
+  Health OK | 43 C | 12% of life used | 2400 h on | bad blocks 0
+  Power cycles 75, unclean power losses 3 | cable errors 0
+  Last self-test: full read test 2026-12-20: every block readable
+
+System
+  S.M.A.R.T. monitoring    active
+  Plex                     active
+  File sharing             active
+  Data disk ...eeeeeeee    mounted, 54% used
+  Data disk ...55555555    mounted, 35% used
+  Clock                    2026-12-20 21:02 (synced)
+  Newest system image      omv-pi5-2026-12-20_2053.img.zst (0 days old)
+
+<span class="g">RESULT: ALL GOOD</span></pre></div>
+<p>Counts of power losses and cable errors are lifetime totals and never go down. Only an <b>increase</b> matters, and the tool reports increases for you.</p>
+<div class="out warn"><div class="label">⚠ Worth a look <small>captured, before the first full scan</small></div><pre><span class="y">Warning: /dev/sda: no completed self-test on record</span>
+<span class="y">RESULT: OK, with warnings</span></pre></div>
+<p><b>What to do:</b> run a full disk scan. Other warnings and their fixes:</p>
+<table>
+<tr><th>Warning</th><th>What to do</th></tr>
+<tr><td><code>no S.M.A.R.T. data</code></td><td>Normal for USB sticks, and for some USB adapters. For an SSD or hard disk, try another adapter.</td></tr>
+<tr><td><code>N new cable/adapter errors since …</code></td><td>Reseat the cable, or try another cable or port. If it keeps rising, replace the USB adapter.</td></tr>
+<tr><td><code>N new unclean power losses since …</code></td><td>The disk lost power without a clean shutdown. Always shut down from OMV, and check the power supply.</td></tr>
+<tr><td><code>N% of rated life used - plan a replacement</code></td><td>Shown from 80%. Buy a replacement; for the system disk, restore an image to it.</td></tr>
+<tr><td><code>hot (N C)</code></td><td>60 °C or more. Improve the airflow.</td></tr>
+<tr><td><code>the Pi has seen low voltage or overheating</code></td><td>Use the official 27 W Raspberry Pi 5 power supply, and check the Pi's cooling.</td></tr>
+<tr><td><code>S.M.A.R.T. monitoring is inactive</code></td><td>Turn it on under <b>Storage › S.M.A.R.T. › Settings</b> (Figure 20).</td></tr>
+<tr><td><code>the clock is not synced</code></td><td>Normal without internet if the Pi has no clock battery.</td></tr>
+<tr><td><code>the newest system image is N days old</code> / <code>no system image yet</code></td><td>Make an image (<a href="#s5">section 5</a>).</td></tr>
+</table>
+<div class="out bad"><div class="label">✘ Something is wrong <small>example of a failing disk</small></div><pre>/dev/sda  Example SSD 2TB  (serial SN-DATA-0001)
+  Health <span class="r">FAILING</span> | 41 C | 97% of life used | 21480 h on | bad blocks <span class="r">12</span>
+  Power cycles 812, unclean power losses 240 | cable errors 10
+  Last self-test: <span class="r">Extended offline: Completed: read failure</span>
+...
+<span class="r">ACT NOW: /dev/sda: the drive reports it is FAILING - copy its data off now</span>
+<span class="r">ACT NOW: /dev/sda: 12 bad/unreadable blocks</span>
+<span class="r">ACT NOW: /dev/sda: last self-test FAILED (Extended offline: Completed: read failure)</span>
+<span class="y">Warning: /dev/sda: 97% of rated life used - plan a replacement</span>
+<span class="r">RESULT: PROBLEM FOUND</span></pre></div>
+<p><b>What to do with PROBLEM FOUND:</b></p>
+<ul>
+<li><b>A data disk:</b> copy its files to another disk <b>now</b>, while it still reads, then replace it.</li>
+<li><b>The system disk:</b> make an image straight away if it still works, then restore your newest good image to a new disk.</li>
+<li><code>data disk … is not mounted</code>: shut down, check its cable and power, then start again.</li>
+</ul>
+<h3>OMV's own monitoring</h3>
+<p>The health check only runs when you start it. OMV can also watch the disks all the time:</p>
+<figure><img src="{{IMG:smart-devices}}" alt="OMV S.M.A.R.T. Devices page"><figcaption>Figure 19 – Storage › S.M.A.R.T. › Devices</figcaption>
+<ol class="callouts"><li>Open <b>Storage › S.M.A.R.T. › Devices</b>.</li><li>A tick under <b>Monitored</b> means OMV watches the disk. To add one, select it, click the pencil and turn monitoring on.</li><li><b>Temperature</b>: roughly 30–50 °C is normal.</li><li><b>Status</b> should be a green <b>Good</b>. A blue <b>Standby</b> only means the disk is resting.</li></ol></figure>
+<figure><img src="{{IMG:smart-settings}}" alt="OMV S.M.A.R.T. Settings page"><figcaption>Figure 20 – Storage › S.M.A.R.T. › Settings, with settings that suit SSDs</figcaption>
+<ol class="callouts"><li><b>Enabled</b> must be ticked, or OMV doesn't watch the disks at all.</li><li><b>Check interval</b>: 1800 seconds is every 30 minutes.</li><li><b>Power mode: Never</b> checks a disk even when it is asleep. That suits SSDs. With hard disks that you want to stay asleep, choose <b>Standby</b>.</li><li><b>Maximum</b>: OMV reports a disk that reaches this temperature.</li></ol></figure>
+
+<h2 id="s11">11. Optional: Run buttons in Scheduled Tasks</h2>
+<p>If you prefer, OMV's <b>System › Scheduled Tasks</b> can run the same commands, by button or on a timer.</p>
+<ol class="steps">
+<li>Open <b>System › Scheduled Tasks</b> and click <b>+</b>, then <b>Create</b>.</li>
+<li>Leave <b>Enabled</b> unticked for a button that only runs when you press it, or tick it and choose a time.</li>
+<li>Set <b>User</b> to <code>root</code> and paste one of the commands below into <b>Command</b>. Give it a name under <b>Tags</b>.</li>
+<li>Save, then apply the change when OMV asks.</li>
+</ol>
+<div class="cmd nosh"><span class="where">Command: health check</span><pre><code>/usr/sbin/raspi5-omv-health || true</code></pre></div>
+<div class="cmd nosh"><span class="where">Command: quick disk scan</span><pre><code>/usr/sbin/raspi5-omv-health short || true</code></pre></div>
+<div class="cmd nosh"><span class="where">Command: full disk scan</span><pre><code>/usr/sbin/raspi5-omv-health long || true</code></pre></div>
+<div class="cmd nosh"><span class="where">Command: create system image</span><pre><code>/usr/sbin/raspi5-omv-image create</code></pre></div>
+<p><code>|| true</code> stops OMV reporting a failed task when the health check only has warnings.</p>
+<figure><img src="{{IMG:scheduled-tasks}}" alt="OMV Scheduled Tasks page with four tasks"><figcaption>Figure 21 – Four tasks with <b>Enabled</b> off, used as buttons</figcaption>
+<ol class="callouts"><li>Open <b>System › Scheduled Tasks</b>.</li><li>Click a row to select it.</li><li>Click <b>Run</b> (▶), then <b>Start</b> in the window that opens.</li><li>The <b>Tags</b> column shows the names you gave them.</li></ol></figure>
+
+<h2 id="s12">12. Update or remove the plugin</h2>
+<p><b>Update:</b> install the newer <code>.deb</code> file exactly as in <a href="#s3">section 3</a>. It replaces the old version, and your images are kept.</p>
+<p><b>Remove:</b></p>
+<div class="cmd"><span class="where">On the server</span><pre><code>sudo apt remove openmediavault-raspi5-whole-disk-backup-and-recovery-tool</code></pre></div>
+<p>This removes the page and both commands. Log in to OMV again afterwards. Your images stay in the <code>system-images</code> folder, and the health history stays in <code>/var/lib/raspi5-omv-health</code>. Delete any Scheduled Tasks you made in section 11.</p>
+
+<h2 id="s13" class="keep">13. Troubleshooting</h2>
+<table class="ts">
+<tr><th>You see</th><th>Meaning</th><th>What to do</th></tr>
+<tr><td>No <b>System Image</b> entry, or a <b>404</b> page</td><td>The browser still has the old menu.</td><td>Reload with Ctrl+F5 (Mac: Cmd+Shift+R) and log in again.</td></tr>
+<tr><td>The list of images is empty</td><td>No images yet, or the data disk isn't mounted.</td><td>Click <b>Create image</b>, or check <b>Storage › File Systems</b>. Images saved elsewhere with <code>--dest</code> aren't listed.</td></tr>
+<tr><td><code>No such image: …</code></td><td>The image was deleted or moved since the list loaded.</td><td>Click Reload.</td></tr>
+<tr><td><code>ERROR: this tool only makes images of a Raspberry Pi 5</code></td><td>This isn't a Pi 5.</td><td>You can still use <code>verify</code> and <code>restore</code> on this computer.</td></tr>
+<tr><td><code>ERROR: boot and root are on different disks</code> / <code>root is not ext4</code> / <code>does not use an MBR partition table</code></td><td>The system disk doesn't have the standard Raspberry Pi OS layout.</td><td>Not supported. Nothing was changed.</td></tr>
+<tr><td><code>ERROR: run this with sudo</code></td><td>The command needs admin rights.</td><td>Put <code>sudo</code> in front.</td></tr>
+<tr><td><code>raspi5-omv-image: command not found</code></td><td>The plugin isn't installed on this computer.</td><td>Use <code>sudo ./tools/raspi5-omv-image</code> from this project's folder.</td></tr>
+<tr><td><code>ERROR: no OMV data disk is mounted; use --dest DIR</code></td><td>Nowhere to save the image.</td><td>Mount a data disk in OMV, or name a folder on another disk: <code>--dest <span class="ph">/srv/…/system-images</span></code>.</td></tr>
+<tr><td><code>ERROR: … is on the system disk itself; choose a data disk</code></td><td>An image can't be saved onto the disk it copies.</td><td>Use a folder on a data disk.</td></tr>
+<tr><td><code>ERROR: copy failed (rsync code N)</code></td><td>Reading the system disk failed part-way.</td><td>Run the health check: the system disk may be failing.</td></tr>
+<tr><td><code>ERROR: file system check failed</code></td><td>The image has file system errors.</td><td>Don't trust that image. Make a new one, or use an older one.</td></tr>
+<tr><td><code>omv-clone.txt needs HOSTNAME= …; keeping the original identity</code></td><td>The new server's name was not accepted.</td><td>Switch the Pi off, fix the name in <code>omv-clone.txt</code> on <b>bootfs</b>, and start it again. It retries on the next boot.</td></tr>
+<tr><td><code>Could not enlarge the system partition</code></td><td>The system works, but doesn't use the whole disk.</td><td>Run <code>sudo raspi-config</code> › Advanced Options › Expand Filesystem.</td></tr>
+<tr><td>The restored Pi doesn't start</td><td>The disk may not be bootable, or the Pi isn't set to boot from it.</td><td>Use the same port as the old disk, check the boot order (<a href="#s8b">section 8, step 2</a>), and write the image again. Try another disk.</td></tr>
+</table>
+
+<h2 id="s14">14. Quick reference</h2>
+<table class="qr">
+<tr><th>Task</th><th>Command (on the server)</th></tr>
+<tr><td>Make an image</td><td><code>sudo raspi5-omv-image create</code></td></tr>
+<tr><td>List images</td><td><code>sudo raspi5-omv-image list</code></td></tr>
+<tr><td>Check an image</td><td><code>sudo raspi5-omv-image verify <span class="ph">IMAGE</span></code></td></tr>
+<tr><td>Write an image to a spare disk</td><td><code>sudo raspi5-omv-image restore <span class="ph">IMAGE</span> /dev/<span class="ph">sdX</span></code></td></tr>
+<tr><td>Save to a different folder</td><td><code>sudo raspi5-omv-image create --dest <span class="ph">FOLDER</span></code></td></tr>
+<tr><td>Keep more or fewer images</td><td><code>sudo raspi5-omv-image create --keep <span class="ph">5</span></code></td></tr>
+<tr><td>Smaller image, without Plex artwork (Plex can download it again)</td><td><code>sudo raspi5-omv-image create --no-plex-thumbs</code></td></tr>
+<tr><td>Health check / quick / full scan</td><td><code>sudo raspi5-omv-health</code> · <code>sudo raspi5-omv-health short</code> · <code>sudo raspi5-omv-health long</code></td></tr>
+<tr><td>Built-in help</td><td><code>raspi5-omv-image help</code> · <code>raspi5-omv-health --help</code></td></tr>
+</table>
+
+<h2 id="s15" class="keep">15. What has been tested, license and disclaimer</h2>
+<h3>Tested</h3>
+<p>The tools were developed on one server: a Raspberry Pi 5 (4 GB) with Debian 13, openmediavault 8.9.4 and Plex, a USB SSD system disk, and USB and NVMe data disks. This public version, 1.0.0, has generic names and extra checks for other setups.</p>
+<table>
+<tr><th>Test</th><th>Original version, on the Pi 5</th><th>Public version 1.0.0</th></tr>
+<tr><td>Make and check an image while the server runs</td><td>Passed</td><td><b>Not yet repeated on a Pi</b></td></tr>
+<tr><td>Plugin page: list, create, check, health check</td><td>Passed</td><td><b>Not yet repeated on a Pi</b>; package builds, code checked</td></tr>
+<tr><td>Refusing to overwrite disks in use, partitions, or after a wrong serial</td><td>Passed</td><td>Passed, in simulation</td></tr>
+<tr><td>Restore to a larger disk, compared byte for byte</td><td>Passed</td><td>Same code</td></tr>
+<tr><td>Raspberry Pi Imager writes and verifies an image</td><td>Passed</td><td>Same file format</td></tr>
+<tr><td>New-server mode: new name, keys and network identity</td><td>Passed, in simulation</td><td>Passed, in simulation</td></tr>
+<tr><td><b>Booting a restored disk in a real Raspberry Pi 5</b></td><td colspan="2"><b>Not tested yet.</b> Try it once with a spare disk before you rely on it.</td></tr>
+</table>
+<h3>License and disclaimer</h3>
+<p>Released under the <b>MIT License</b>: you may use, change and share these tools and this guide freely, as long as you keep the copyright and license notice. See the <code>LICENSE</code> file.</p>
+<p>Everything here is provided <b>"as is", without warranty of any kind</b>. The authors are not liable for lost data, damaged hardware, downtime or any other loss from using it. You are responsible for choosing the right disk, for testing your own restores and for keeping your images private. See <code>DISCLAIMER.md</code>.</p>
+<p>This is an independent community project. It is not made, endorsed or supported by the openmediavault project, Raspberry Pi Ltd, Plex or Tailscale. Their names and logos belong to their owners, and are used here only to identify the software shown.</p>
+
+<footer>Open Media Vault Backup &amp; Recovery for Raspberry Pi 5 · User guide for version 1.0.0 · Raspberry Pi 5, Debian 13, openmediavault 8.</footer>
+</main>
+<script>
+(function () {
+  var icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  var tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  function fallback(text) {
+    var t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(t); return ok;
+  }
+  document.querySelectorAll('.cmd').forEach(function (box) {
+    var code = box.querySelector('code');
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'copy'; b.title = 'Copy command';
+    b.setAttribute('aria-label', 'Copy command');
+    b.innerHTML = icon + '<span class="tip">Copied</span>';
+    b.addEventListener('click', function () {
+      var text = code.textContent;
+      var done = function () {
+        b.classList.add('done'); b.innerHTML = tick + '<span class="tip">Copied</span>';
+        setTimeout(function () { b.classList.remove('done'); b.innerHTML = icon + '<span class="tip">Copied</span>'; }, 1500);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () { if (fallback(text)) done(); });
+      } else if (fallback(text)) { done(); }
+    });
+    box.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>

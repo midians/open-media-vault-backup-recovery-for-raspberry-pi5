@@ -1,0 +1,8 @@
+version: "1.0"
+type: navigation-item
+data:
+  path: "system.raspi5image"
+  position: 65
+  text: _("System Image")
+  icon: "mdi:harddisk-plus"
+  url: "/system/raspi5image"

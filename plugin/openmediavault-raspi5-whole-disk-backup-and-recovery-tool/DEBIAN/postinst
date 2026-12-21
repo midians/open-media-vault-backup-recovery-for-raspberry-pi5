@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+case "$1" in
+    configure)
+        dpkg-trigger update-workbench
+        model=$(tr -d '\0' </proc/device-tree/model 2>/dev/null || true)
+        case "$model" in
+            "Raspberry Pi 5"*|"Raspberry Pi Compute Module 5"*) ;;
+            *) echo "WARNING: this plugin is only for a Raspberry Pi 5. It will not make images on this computer." ;;
+        esac
+        ;;
+esac
+exit 0

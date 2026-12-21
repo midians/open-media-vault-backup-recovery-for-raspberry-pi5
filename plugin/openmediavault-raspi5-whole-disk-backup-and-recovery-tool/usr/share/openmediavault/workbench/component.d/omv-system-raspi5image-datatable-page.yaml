@@ -1,0 +1,124 @@
+version: "1.0"
+type: component
+data:
+  name: omv-system-raspi5image-datatable-page
+  type: datatablePage
+  config:
+    autoReload: false
+    stateId: 5eead29b-7738-4514-8ec3-f58757849726
+    sorters:
+      - dir: desc
+        prop: name
+    store:
+      proxy:
+        service: Raspi5Image
+        get:
+          method: getList
+    columns:
+      - name: _("Image")
+        prop: name
+        sortable: true
+        flexGrow: 3
+      - name: _("Created")
+        prop: created
+        sortable: true
+        flexGrow: 2
+      - name: _("Size")
+        prop: size
+        sortable: true
+        flexGrow: 1
+      - name: _("Plex artwork")
+        prop: plexthumbs
+        sortable: true
+        flexGrow: 1
+        cellTemplateName: checkIcon
+      - name: _("OMV version")
+        prop: omv
+        sortable: true
+        flexGrow: 1
+      - name: _("Saved in")
+        prop: dir
+        sortable: true
+        flexGrow: 3
+    actions:
+      - type: iconButton
+        tooltip: _("Create a system image now (about 10 minutes)")
+        icon: mdi:camera-plus-outline
+        execute:
+          type: taskDialog
+          taskDialog:
+            config:
+              title: _("Create system image")
+              startOnInit: false
+              request:
+                service: Raspi5Image
+                method: create
+            successUrl: /system/raspi5image
+      - type: iconButton
+        tooltip: _("Check the selected image")
+        icon: mdi:check-decagram-outline
+        enabledConstraints:
+          minSelected: 1
+          maxSelected: 1
+        execute:
+          type: taskDialog
+          taskDialog:
+            config:
+              title: _("Check system image")
+              startOnInit: true
+              request:
+                service: Raspi5Image
+                method: verify
+                params:
+                  name: "{{ _selected[0].name }}"
+      - template: delete
+        execute:
+          type: request
+          request:
+            service: Raspi5Image
+            method: delete
+            params:
+              name: "{{ _selected[0].name }}"
+      - type: menu
+        icon: mdi:heart-pulse
+        tooltip: _("Disk health")
+        actions:
+          - text: _("Health check (seconds)")
+            icon: mdi:stethoscope
+            execute:
+              type: taskDialog
+              taskDialog:
+                config:
+                  title: _("Health check")
+                  startOnInit: true
+                  request:
+                    service: Raspi5Image
+                    method: health
+                    params:
+                      mode: "status"
+          - text: _("Quick disk scan (about 3 min)")
+            icon: mdi:timer-sand
+            execute:
+              type: taskDialog
+              taskDialog:
+                config:
+                  title: _("Quick disk scan")
+                  startOnInit: true
+                  request:
+                    service: Raspi5Image
+                    method: health
+                    params:
+                      mode: "short"
+          - text: _("Full disk scan (30+ min)")
+            icon: mdi:magnify-scan
+            execute:
+              type: taskDialog
+              taskDialog:
+                config:
+                  title: _("Full disk scan")
+                  startOnInit: true
+                  request:
+                    service: Raspi5Image
+                    method: health
+                    params:
+                      mode: "long"

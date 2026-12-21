@@ -1,0 +1,7 @@
+# System images and their details contain passwords, keys and serial numbers: never commit them
+*.img
+*.img.*
+*.info
+*.part
+
+__pycache__/

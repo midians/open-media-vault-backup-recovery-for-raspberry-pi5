@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""raspi5-omv-health - on-demand disk and system check for a NAS that is not always on.
+
+  raspi5-omv-health            show the status of every disk and key services
+  raspi5-omv-health short      run a short self-test on every disk (about 2-3 min), then show status
+  raspi5-omv-health long       run a full self-test on every disk (about 30+ min), then show status
+  raspi5-omv-health start-long start full self-tests, do not wait for the drives to finish
+
+Drives that cannot report self-test results get a full read of every block instead (long modes).
+SD cards have no S.M.A.R.T. data and are skipped.
+Tests only read. Shares and Plex keep working. Exit code: 0 = OK, 1 = warnings, 2 = act now.
+
+SPDX-License-Identifier: MIT
+Copyright (c) 2026 midians. Provided "as is", without warranty of any kind. See LICENSE.
+"""
+import csv, datetime, glob, json, os, subprocess, sys, time
+
+HISTORY = "/var/lib/raspi5-omv-health/history.csv"
+TEMP_WARN = 60
+NO_LOG = "not supported by this drive"
+READTEST = "/var/lib/raspi5-omv-health/readtest-"
+warn, crit = [], []
+
+
+def run(cmd):
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def smart(dev, *args):
+    cmd = ["smartctl", "--json"]
+    r = run(cmd + list(args) + [dev])
+    try:
+        return json.loads(r.stdout)
+    except ValueError:
+        return {}
+
+
+def disks():
+    out = json.loads(run(["lsblk", "-dJo", "NAME,TYPE"]).stdout)
+    return ["/dev/" + d["name"] for d in out["blockdevices"]
+            if d["type"] == "disk" and not d["name"].startswith(("zram", "loop", "mmcblk"))]
+
+
+def selftest_state(d):
+    """Return (running, text, passed) for the newest self-test; passed is None when unknown."""
+    if "nvme_self_test_log" in d:
+        log = d["nvme_self_test_log"]
+        cur = log.get("current_self_test_operation", {})
+        if cur.get("value", 0):
+            return True, "running, %s%% done" % log.get("current_self_test_completion_percent", "?"), None
+        t = log.get("table") or []
+        if not t:
+            return False, "never run", None
+        res = t[0]["self_test_result"]
+        return False, "%s: %s" % (t[0]["self_test_code"]["string"], res["string"]), res["value"] == 0
+    st = d.get("ata_smart_data", {}).get("self_test", {}).get("status", {})
+    if st.get("value", 0) >> 4 == 15:
+        return True, "running, %s%% left" % st.get("remaining_percent", "?"), None
+    log = d.get("ata_smart_self_test_log", {})
+    log = log.get("extended") or log.get("standard") or {}
+    t = log.get("table") or []
+    if not t:
+        return False, NO_LOG if log.get("revision") == 0 else "never run", None
+    s = t[0]["status"]
+    aborted = s.get("value", 0) >> 4 in (1, 2)
+    return False, "%s: %s" % (t[0]["type"]["string"], s["string"]), None if aborted else s.get("passed")
+
+
+def check(dev):
+    d = smart(dev, "-x")
+    if not d.get("model_name"):
+        warn.append("%s: no S.M.A.R.T. data (normal for USB sticks; for an SSD or hard disk, check it)" % dev)
+        return None
+    attrs = {a["id"]: a["raw"]["value"] for a in d.get("ata_smart_attributes", {}).get("table", [])}
+    nv = d.get("nvme_smart_health_information_log", {})
+    stats = {e["name"]: e["value"] for p in d.get("ata_device_statistics", {}).get("pages", [])
+             for e in p.get("table", []) if "value" in e}
+    r = {
+        "disk": dev, "model": d["model_name"], "serial": d.get("serial_number", "?"),
+        "passed": d.get("smart_status", {}).get("passed"),
+        "temp": next((t for t in (d.get("temperature", {}).get("current"), attrs.get(194, 0) & 0xff)
+                      if t and 0 < t < 125), None),  # some drives report nonsense in one place
+        "hours": d.get("power_on_time", {}).get("hours"),
+        "wear_pct": nv.get("percentage_used", stats.get("Percentage Used Endurance Indicator", attrs.get(202))),
+        "bad_blocks": nv.get("media_errors", attrs.get(5, 0) + attrs.get(197, 0) + attrs.get(198, 0)),
+        "crc_errors": attrs.get(199, 0),
+        "power_cycles": nv.get("power_cycles", d.get("power_cycle_count")),
+        "unclean_power_loss": nv.get("unsafe_shutdowns", attrs.get(174, attrs.get(192))),
+    }
+    running, text, ok = selftest_state(d)
+    r["selftest"] = text
+    if r["passed"] is False or nv.get("critical_warning"):
+        crit.append("%s: the drive reports it is FAILING - copy its data off now" % dev)
+    if r["bad_blocks"]:
+        crit.append("%s: %s bad/unreadable blocks" % (dev, r["bad_blocks"]))
+    if ok is False:
+        crit.append("%s: last self-test FAILED (%s)" % (dev, text))
+    if text == NO_LOG or (text == "never run" and os.path.exists(READTEST + r["serial"])):
+        ok, r["selftest"] = read_result(r["serial"])
+        if ok is False:
+            crit.append("%s: full read test FAILED - some blocks cannot be read" % dev)
+    if ok is None and not running:
+        warn.append("%s: no completed self-test on record" % dev)
+    if r["wear_pct"] is not None and r["wear_pct"] >= 80:
+        warn.append("%s: %s%% of rated life used - plan a replacement" % (dev, r["wear_pct"]))
+    if r["temp"] and r["temp"] >= TEMP_WARN:
+        warn.append("%s: hot (%s C)" % (dev, r["temp"]))
+    return r
+
+
+def read_result(serial):
+    try:
+        with open(READTEST + serial) as f:
+            when, res = f.read().split("|")
+    except (OSError, ValueError):
+        return None, NO_LOG + "; no full read test yet (run: raspi5-omv-health long)"
+    return res == "ok", "full read test %s: %s" % (when, "every block readable" if res == "ok" else res)
+
+
+def read_test(dev, serial):
+    """Read the whole disk at idle priority; any unreadable block makes dd fail."""
+    print("%s: cannot report self-tests, reading every block instead" % dev, flush=True)
+    r = run(["ionice", "-c3", "nice", "-n19", "dd", "if=" + dev, "of=/dev/null", "bs=4M", "iflag=direct"])
+    os.makedirs(os.path.dirname(READTEST), exist_ok=True)
+    with open(READTEST + serial, "w") as f:
+        f.write(time.strftime("%Y-%m-%d") + "|" + ("ok" if r.returncode == 0 else "FAILED"))
+
+
+def previous():
+    last = {}
+    try:
+        with open(HISTORY) as f:
+            for row in csv.DictReader(f):
+                last[row["serial"]] = row
+    except OSError:
+        pass
+    return last
+
+
+def compare(r, old):
+    """Counters never reset, so only growth since the last check matters."""
+    for key, text in (("crc_errors", "cable/adapter errors"), ("unclean_power_loss", "unclean power losses")):
+        try:
+            grew = int(r[key]) - int(old[key])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if grew > 0:
+            warn.append("%s: %d new %s since %s" % (r["disk"], grew, text, old["when"]))
+
+
+def save(rows):
+    os.makedirs(os.path.dirname(HISTORY), exist_ok=True)
+    new = not os.path.exists(HISTORY)
+    fields = ["when", "serial", "disk", "passed", "temp", "hours", "wear_pct", "bad_blocks", "crc_errors",
+              "power_cycles", "unclean_power_loss", "selftest"]
+    with open(HISTORY, "a", newline="") as f:
+        w = csv.DictWriter(f, fields, extrasaction="ignore")
+        if new:
+            w.writeheader()
+        for r in rows:
+            w.writerow(dict(r, when=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")))
+
+
+def system():
+    print("\nSystem")
+    for unit, name in (("smartmontools", "S.M.A.R.T. monitoring"), ("plexmediaserver", "Plex"), ("smbd", "File sharing")):
+        if unit == "plexmediaserver" and run(["systemctl", "cat", unit]).returncode:
+            continue  # Plex is optional
+        state = run(["systemctl", "is-active", unit]).stdout.strip()
+        print("  %-24s %s" % (name, state))
+        if state != "active":
+            warn.append("%s is %s" % (name, state))
+    for line in open("/etc/fstab"):
+        f = line.split()
+        if len(f) > 1 and f[1].startswith("/srv/"):
+            up = os.path.ismount(f[1])
+            s = os.statvfs(f[1]) if up else None
+            used = 100 - 100 * s.f_bavail // s.f_blocks if s and s.f_blocks else 0
+            print("  %-24s %s" % ("Data disk ..." + f[1][-8:], "mounted, %d%% used" % used if up else "NOT MOUNTED"))
+            if not up:
+                crit.append("data disk %s is not mounted" % f[1])
+            elif used >= 90:
+                warn.append("data disk %s is %d%% full" % (f[1], used))
+    try:
+        flags = run(["vcgencmd", "get_throttled"]).stdout.strip().split("=")[-1]
+    except FileNotFoundError:
+        flags = ""
+    if flags and int(flags, 16):
+        warn.append("the Pi has seen low voltage or overheating since boot (flags %s) - check the power supply" % flags)
+    synced = run(["timedatectl", "show", "-p", "NTPSynchronized", "--value"]).stdout.strip() == "yes"
+    print("  %-24s %s (%s)" % ("Clock", time.strftime("%Y-%m-%d %H:%M"), "synced" if synced else "NOT synced"))
+    if not synced:
+        warn.append("the clock is not synced, so dates may be wrong (normal without internet and an RTC battery)")
+    imgs = sorted(glob.glob("/srv/dev-disk-by-uuid-*/system-images/*.img.zst"), key=os.path.getmtime)
+    if imgs:
+        age = int((time.time() - os.path.getmtime(imgs[-1])) // 86400)
+        print("  %-24s %s (%d days old)" % ("Newest system image", os.path.basename(imgs[-1]), age))
+        if age > 60:
+            warn.append("the newest system image is %d days old" % age)
+    else:
+        print("  %-24s none" % "Newest system image")
+        warn.append("no system image yet - run: sudo raspi5-omv-image create")
+
+
+def start_tests(kind):
+    unlogged = []
+    for dev in disks():
+        d = smart(dev, "-x")
+        running, text, _ = selftest_state(d)
+        if running:
+            print("%s: a self-test is already %s" % (dev, text))
+            continue
+        msgs = smart(dev, "-t", kind).get("smartctl", {}).get("messages", [])
+        errs = [m["string"] for m in msgs if m.get("severity") == "error"]
+        time.sleep(3)
+        running, text, _ = selftest_state(smart(dev, "-x"))
+        if not errs and not running and text in (NO_LOG, "never run"):
+            # The drive accepted the test but neither runs nor records it. Some cheap drives also
+            # change their answer between reads, so go by behaviour and not by what they claim.
+            print("%s: self-tests %s" % (dev, NO_LOG))
+            if kind == "long":
+                unlogged.append((dev, d.get("serial_number", "?")))
+            continue
+        print("%s: %s" % (dev, "could not start: " + "; ".join(errs) if errs else kind + " self-test started"))
+        if errs:
+            warn.append("%s: could not start a self-test" % dev)
+    for dev, serial in unlogged:
+        read_test(dev, serial)
+
+
+def wait_tests():
+    while True:
+        states = {d: selftest_state(smart(d, "-x")) for d in disks()}
+        busy = ["%s %s" % (d, s[1]) for d, s in states.items() if s[0]]
+        if not busy:
+            return
+        print(time.strftime("%H:%M:%S ") + "; ".join(busy), flush=True)
+        time.sleep(30)
+
+
+def main():
+    if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1] not in ("short", "long", "start-long", "status")):
+        print(__doc__.strip())
+        return 0 if sys.argv[1] in ("-h", "--help") else 64
+    if os.geteuid():
+        print("Run this with sudo.")
+        return 64
+    mode = sys.argv[1] if len(sys.argv) == 2 else "status"
+    if mode in ("short", "long", "start-long"):
+        start_tests("long" if "long" in mode else "short")
+        time.sleep(5)
+        if mode != "start-long":
+            wait_tests()
+    last, rows = previous(), []
+    print("OMV health check  " + time.strftime("%Y-%m-%d %H:%M") + "\n")
+    for dev in disks():
+        r = check(dev)
+        if not r:
+            continue
+        rows.append(r)
+        compare(r, last.get(r["serial"], {}))
+        print("%s  %s  (serial %s)" % (dev, r["model"], r["serial"]))
+        print("  Health %s | %s C | %s%% of life used | %s h on | bad blocks %s" % (
+            {True: "OK", False: "FAILING", None: "unknown"}[r["passed"]], r["temp"], r["wear_pct"], r["hours"], r["bad_blocks"]))
+        print("  Power cycles %s, unclean power losses %s | cable errors %s" % (
+            r["power_cycles"], r["unclean_power_loss"], r["crc_errors"]))
+        print("  Last self-test: " + r["selftest"])
+    system()
+    save(rows)
+    print()
+    for m in crit:
+        print("ACT NOW: " + m)
+    for m in warn:
+        print("Warning: " + m)
+    print("RESULT: " + ("PROBLEM FOUND" if crit else "OK, with warnings" if warn else "ALL GOOD"))
+    return 2 if crit else 1 if warn else 0
+
+
+sys.exit(main())

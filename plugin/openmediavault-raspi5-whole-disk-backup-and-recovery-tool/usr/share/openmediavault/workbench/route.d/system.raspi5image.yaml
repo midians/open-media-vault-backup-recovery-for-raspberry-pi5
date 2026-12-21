@@ -1,0 +1,6 @@
+version: "1.0"
+type: route
+data:
+  url: "/system/raspi5image"
+  title: _("System Image")
+  component: omv-system-raspi5image-datatable-page

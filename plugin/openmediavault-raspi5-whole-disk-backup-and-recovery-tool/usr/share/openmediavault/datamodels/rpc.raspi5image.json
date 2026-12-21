@@ -1,0 +1,22 @@
+[
+  {
+    "type": "rpc",
+    "id": "rpc.raspi5image.name",
+    "params": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.img\\.zst$", "required": true}
+      }
+    }
+  },
+  {
+    "type": "rpc",
+    "id": "rpc.raspi5image.health",
+    "params": {
+      "type": "object",
+      "properties": {
+        "mode": {"type": "string", "enum": ["status", "short", "long"], "required": true}
+      }
+    }
+  }
+]

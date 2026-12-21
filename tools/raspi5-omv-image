@@ -1,0 +1,359 @@
+#!/bin/bash
+# raspi5-omv-image - bootable whole-disk system images for openmediavault on a Raspberry Pi 5.
+#
+#   raspi5-omv-image create [--dest DIR] [--no-plex-thumbs] [--keep N]
+#   raspi5-omv-image verify IMAGE          check the checksum, then mount and inspect the contents
+#   raspi5-omv-image restore IMAGE DISK    write an image to a spare SD card / SSD (ERASES that disk)
+#   raspi5-omv-image list
+#
+# The image holds only the system disk (OS, OMV, plugins, Plex database if any), never the data disks.
+# It is shrunk to the used space and grows to fill whatever disk it is written to on first boot.
+# It can also be written from any computer with Raspberry Pi Imager ("Use custom" image; answer NO
+# to applying OS customisation settings).
+#
+# Recover the same server:  write the image, boot it. Nothing else to do.
+# New, separate server:     write the image, then create a file called omv-clone.txt on the small
+#                           "bootfs" partition containing one line, e.g. HOSTNAME=omv-pi5-2
+#
+# An image contains every password and key on the server. Keep it private.
+#
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 midians. Provided "as is", without warranty of any kind. See LICENSE.
+set -Eeuo pipefail
+export LC_ALL=C.UTF-8
+umask 077
+
+PLEX="var/lib/plexmediaserver/Library/Application Support/Plex Media Server"
+PLEX_DB="$PLEX/Plug-in Support/Databases"
+PLEX_SQL="/usr/lib/plexmediaserver/Plex SQLite"
+ID_FILES=(etc/fstab etc/openmediavault/config.xml boot/firmware/cmdline.txt boot/firmware/config.txt
+          boot/firmware/kernel_2712.img usr/sbin/omv-salt)
+WORK="" LOOP="" PART="" plex=""
+
+say() { printf '[%(%H:%M:%S)T] %s\n' -1 "$*"; }
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+cleanup() {
+    local rc=$?
+    set +e
+    trap - ERR   # tidying up may fail harmlessly; never report that as a failed step
+    if [ -n "$WORK" ]; then
+        for m in "$WORK/img/boot/firmware" "$WORK/img" "$WORK/src"; do
+            mountpoint -q "$m" && umount "$m"
+        done
+        [ -n "$LOOP" ] && losetup -d "$LOOP"
+        # Only ever remove empty mount folders and our own unfinished files.
+        rmdir "$WORK/img" "$WORK/src" "$WORK" 2>/dev/null || true
+    fi
+    [ -n "$PART" ] && rm -f -- "$PART.raw" "$PART.zst"
+    exit $rc
+}
+
+disk_of() { lsblk -nso NAME,TYPE -l "$1" | awk '$2=="disk"||$2=="loop"{print "/dev/"$1; exit}'; }
+
+default_dest() {  # mounted OMV data disk with the most free space
+    local t
+    t=$(df --output=avail,target /srv/dev-disk-by-uuid-* 2>/dev/null | awk '$2 ~ "^/srv/dev-disk"' | sort -rn | awk 'NR==1{print $2}')
+    [ -n "$t" ] || die "no OMV data disk is mounted; use --dest DIR"
+    echo "$t/system-images"
+}
+
+attach() {  # attach FILE [ro]: sets LOOP and waits for its partitions
+    LOOP=$(losetup -fP --show ${2:+-r} "$1")
+    local i
+    for i in {1..50}; do [ -b "${LOOP}p2" ] && return; sleep 0.1; done
+    die "partitions of $1 did not appear"
+}
+
+inspect() {  # check a mounted image tree at $1
+    local f uuid ok=0; plex=""
+    for f in "${ID_FILES[@]}"; do
+        [ -s "$1/$f" ] || { echo "  MISSING $f"; ok=1; }
+    done
+    python3 -c 'import sys,xml.dom.minidom as m; m.parse(sys.argv[1])' "$1/etc/openmediavault/config.xml" || ok=1
+    uuid="(PARTUUID=$(blkid -p -s PART_ENTRY_UUID -o value "${LOOP}p2")|UUID=$(blkid -p -s UUID -o value "${LOOP}p2"))"
+    grep -Eq "root=$uuid( |\$)" "$1/boot/firmware/cmdline.txt" || { echo "  boot settings do not point at this image"; ok=1; }
+    grep -Eq "^$uuid[[:space:]]+/[[:space:]]" "$1/etc/fstab" || { echo "  fstab does not point at this image"; ok=1; }
+    if [ -f "$1/$PLEX_DB/com.plexapp.plugins.library.db" ] && [ -x "$PLEX_SQL" ]; then
+        plex=" and Plex database"
+        [ "$("$PLEX_SQL" "file:$1/$PLEX_DB/com.plexapp.plugins.library.db?immutable=1" 'pragma quick_check;' 2>&1)" = ok ] \
+            || { echo "  Plex database is damaged"; ok=1; }
+    fi
+    return $ok
+}
+
+create() {
+    local dest="" keep=3 thumbs=1 pi_model
+    while [ $# -gt 0 ]; do
+        case $1 in
+            --dest) dest=${2:?--dest needs a folder}; shift 2 ;;
+            --keep) keep=${2:?--keep needs a number}; shift 2 ;;
+            --no-plex-thumbs) thumbs=0; shift ;;
+            *) die "unknown option: $1" ;;
+        esac
+    done
+    [[ $keep =~ ^[1-9][0-9]*$ ]] || die "--keep must be 1 or more"
+    pi_model=$(tr -d '\0' </proc/device-tree/model 2>/dev/null || true)
+    case $pi_model in
+        "Raspberry Pi 5"*|"Raspberry Pi Compute Module 5"*) ;;
+        *) die "this tool only makes images of a Raspberry Pi 5 (found: ${pi_model:-not a Raspberry Pi})" ;;
+    esac
+    dpkg-query -W openmediavault >/dev/null 2>&1 || die "openmediavault is not installed on this system"
+    dest=${dest:-$(default_dest)}
+
+    local root boot disk
+    root=$(findmnt -no SOURCE /); boot=$(findmnt -no SOURCE /boot/firmware) || die "/boot/firmware is not mounted"
+    disk=$(disk_of "$root")
+    [ "$(disk_of "$boot")" = "$disk" ] || die "boot and root are on different disks; not supported"
+    [ "$(findmnt -no FSTYPE /)" = ext4 ] || die "root is not ext4; not supported"
+    [ "$(blkid -p -s PTTYPE -o value "$disk")" = dos ] || die "$disk does not use an MBR partition table; not supported"
+    mkdir -p "$dest"
+    [ "$(disk_of "$(findmnt -nvo SOURCE -T "$dest")")" != "$disk" ] || die "$dest is on the system disk itself; choose a data disk"
+
+    local -a skip=(--exclude=/lost+found --exclude='/tmp/*' --exclude='/var/tmp/*' --exclude=/var/swap
+                   --exclude='/var/cache/apt/archives/*.deb' --exclude="/$PLEX/Cache/Transcode/*")
+    local skipped=0
+    if [ $thumbs = 0 ]; then
+        skip+=(--exclude="/$PLEX/Media/localhost/*")
+        skipped=$(du -sm "/$PLEX/Media/localhost" 2>/dev/null | cut -f1 || true)
+    fi
+
+    # Size: used space + 10 % + 1 GiB, so there is room for file system overhead and first boot.
+    local used rootmb bootsec bootstart rootstart total free
+    used=$(df -BM --output=used / | tail -1 | tr -dc 0-9); used=$((used - ${skipped:-0}))
+    rootmb=$((used * 110 / 100 + 1024))
+    bootstart=$(cat /sys/class/block/"${boot#/dev/}"/start); bootsec=$(cat /sys/class/block/"${boot#/dev/}"/size)
+    rootstart=$(( (bootstart + bootsec + 2047) / 2048 * 2048 ))
+    total=$((rootstart * 512 + rootmb * 1048576))
+    free=$(df -B1 --output=avail "$dest" | tail -1)
+    [ "$free" -gt $((total * 2)) ] || die "not enough free space in $dest: need $((total * 2 / 1073741824)) GB"
+
+    local name
+    name="$(hostname)-$(date +%Y-%m-%d_%H%M)"
+    PART="$dest/.unfinished-$name"
+    WORK=$(mktemp -d /run/raspi5-omv-image.XXXXXX); mkdir "$WORK/img" "$WORK/src"
+
+    say "Creating a $((total / 1073741824)) GB image of $disk ($used MB in use) in $dest"
+    truncate -s "$total" "$PART.raw"
+    sfdisk -q "$PART.raw" <<EOF
+label: dos
+label-id: 0x$(blkid -p -s PTUUID -o value "$disk")
+start=$bootstart, size=$bootsec, type=c
+start=$rootstart, type=83
+EOF
+    attach "$PART.raw"
+    # Same IDs as the original, so the boot settings and fstab work unchanged.
+    mkfs.vfat -F 32 -n bootfs -i "$(blkid -s UUID -o value "$boot" | tr -d -)" "${LOOP}p1" >/dev/null
+    mkfs.ext4 -q -L rootfs -U "$(blkid -s UUID -o value "$root")" "${LOOP}p2"
+    mount -o noatime "${LOOP}p2" "$WORK/img"
+    mkdir -p "$WORK/img/boot/firmware"; mount "${LOOP}p1" "$WORK/img/boot/firmware"
+    # A plain bind mount shows the system disk alone: no data disks, /proc, or RAM overlays.
+    mount --bind / "$WORK/src"; mount -o remount,bind,ro "$WORK/src"
+
+    local rc pass
+    for pass in 1 2; do   # the second pass picks up files that changed during the first
+        say "Copying the system (pass $pass of 2)"
+        rc=0
+        nice -n19 ionice -c3 rsync -aHAXx --numeric-ids --delete --exclude='/boot/firmware/*' "${skip[@]}" \
+            "$WORK/src/" "$WORK/img/" || rc=$?
+        [ $rc = 0 ] || [ $rc = 24 ] || die "copy failed (rsync code $rc)"   # 24 = a file vanished, normal on a live system
+    done
+    rsync -rt --modify-window=2 /boot/firmware/ "$WORK/img/boot/firmware/"
+
+    if [ -d "$WORK/img/$PLEX_DB" ] && systemctl is-active -q plexmediaserver; then
+        say "Saving a consistent copy of the Plex databases (Plex keeps running)"
+        local db out
+        for db in "/$PLEX_DB"/*.db; do
+            out="$WORK/img/$PLEX_DB/${db##*/}"
+            rm -f -- "$out" "$out-wal" "$out-shm"
+            "$PLEX_SQL" -readonly "$db" ".timeout 20000" ".backup '$out'"
+            chown --reference="$db" "$out"; chmod --reference="$db" "$out"
+        done
+        rm -f -- "$WORK/img/$PLEX/plexmediaserver.pid"
+    fi
+
+    install -m 755 "$(readlink -f "$0")" "$WORK/img/usr/local/sbin/raspi5-omv-image"
+    touch "$WORK/img/etc/raspi5-omv-firstboot-pending"
+    cat > "$WORK/img/etc/systemd/system/raspi5-omv-firstboot.service" <<'EOF'
+[Unit]
+Description=First boot of a restored openmediavault system image
+ConditionPathExists=/etc/raspi5-omv-firstboot-pending
+After=local-fs.target
+Before=network-pre.target ssh.service plexmediaserver.service smbd.service
+Wants=network-pre.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/raspi5-omv-image firstboot
+StandardOutput=journal+console
+[Install]
+WantedBy=multi-user.target
+EOF
+    chmod 644 "$WORK/img/etc/systemd/system/raspi5-omv-firstboot.service"
+    ln -sf ../raspi5-omv-firstboot.service "$WORK/img/etc/systemd/system/multi-user.target.wants/raspi5-omv-firstboot.service"
+    printf 'HOSTNAME=omv-pi5-2\n\nTo build a NEW server: rename this file to omv-clone.txt and set the name above.\nTo recover the SAME server: leave this file alone.\n' \
+        > "$WORK/img/boot/firmware/omv-clone.example.txt"
+
+    say "Checking the image"
+    inspect "$WORK/img" || die "the image failed its checks"
+    umount "$WORK/src" "$WORK/img/boot/firmware" "$WORK/img"
+    e2fsck -fn "${LOOP}p2" >/dev/null || die "file system check failed"
+    fsck.vfat -n "${LOOP}p1" >/dev/null || die "boot partition check failed"
+    losetup -d "$LOOP"; LOOP=""
+
+    say "Compressing"
+    nice -n19 ionice -c3 zstd -q -T3 -5 "$PART.raw" -o "$PART.zst"
+    local sum; sum=$(sha256sum "$PART.zst" | cut -d' ' -f1)
+    {
+        echo "name=$name"; echo "sha256=$sum"; echo "raw_bytes=$total"
+        echo "plex_thumbs=$([ ! -d "/$PLEX" ] && echo none || { [ $thumbs = 1 ] && echo yes || echo no; })"
+        echo "model=$(tr -d '\0' </proc/device-tree/model)"
+        echo "omv=$(dpkg-query -W -f '${Version}' openmediavault)"
+        echo "plex=$(dpkg-query -W -f '${Version}' plexmediaserver 2>/dev/null || true)"
+        echo; echo "# Bootloader settings (stored on the Pi's board, not in the image)"; rpi-eeprom-config 2>/dev/null || true
+        echo; echo "# Disks at backup time"; lsblk -o NAME,SIZE,FSTYPE,UUID,MODEL,SERIAL
+        echo; echo "# OMV packages"; dpkg-query -W 'openmediavault*' 2>/dev/null
+    } > "$dest/$name.info"
+    mv "$PART.zst" "$dest/$name.img.zst"; rm -f -- "$PART.raw"; PART=""
+    sync -f "$dest"
+
+    local old
+    ls -1t "$dest/$(hostname)"-[0-9]*.img.zst | tail -n +$((keep + 1)) | while read -r old; do
+        say "Removing old image ${old##*/} (keeping the newest $keep)"
+        rm -f -- "$old" "${old%.img.zst}.info"
+    done
+    say "DONE: $dest/$name.img.zst ($(du -h "$dest/$name.img.zst" | cut -f1)). Copy it to another device as well."
+}
+
+info_get() { sed -n "s/^$2=//p" "${1%.img.zst}.info" | head -1; }
+
+check_sum() {
+    [ -f "$1" ] || die "no such image: $1"
+    [ -f "${1%.img.zst}.info" ] || die "the .info file that belongs to this image is missing"
+    say "Checking the image's checksum"
+    [ "$(sha256sum "$1" | cut -d' ' -f1)" = "$(info_get "$1" sha256)" ] || die "checksum mismatch: this image is damaged"
+}
+
+verify() {
+    local img=${1:?which image?}
+    check_sum "$img"
+    WORK=$(mktemp -d /run/raspi5-omv-image.XXXXXX); mkdir "$WORK/img"
+    PART="$(dirname "$(readlink -f "$img")")/.unfinished-verify-$$"
+    say "Unpacking"
+    zstd -q -d --sparse "$img" -o "$PART.raw"
+    attach "$PART.raw" ro
+    e2fsck -fn "${LOOP}p2" >/dev/null || die "file system check failed"
+    mount -o ro,noload "${LOOP}p2" "$WORK/img"; mount -o ro "${LOOP}p1" "$WORK/img/boot/firmware"
+    inspect "$WORK/img" || die "the image failed its checks"
+    say "GOOD: checksum, file systems, boot settings, OMV config${plex} all check out"
+}
+
+restore() {
+    local img=${1:?which image?} dev size serial answer id
+    dev=$(readlink -f "${2:?which disk, e.g. /dev/sdc?}")
+    [ -b "$dev" ] || die "$dev is not a disk"
+    case $(lsblk -dno TYPE "$dev") in disk|loop) ;; *) die "$dev is a partition; give the whole disk" ;; esac
+    [ "$dev" != "$(disk_of "$(findmnt -no SOURCE /)")" ] || die "$dev is the running system disk"
+    [ -z "$(lsblk -nro MOUNTPOINTS "$dev" | tr -d '[:space:]')" ] || die "$dev is in use (mounted); refusing"
+    for id in $(lsblk -nro UUID "$dev"); do   # none on a blank disk; an older recovery disk is fine
+        ! grep -qF "$id" /etc/fstab || die "$dev belongs to this server (listed in /etc/fstab); refusing"
+    done
+    check_sum "$img"
+    size=$(info_get "$img" raw_bytes)
+    [ "$(blockdev --getsize64 "$dev")" -ge "$size" ] || die "$dev is too small: need $((size / 1000000000 + 1)) GB"
+    echo; lsblk -o NAME,SIZE,FSTYPE,LABEL,MODEL,SERIAL "$dev"; echo
+    echo "EVERYTHING on $dev will be ERASED. This cannot be undone."
+    serial=$(lsblk -dno SERIAL "$dev"); serial=${serial:-$(basename "$dev")}
+    read -rp "Type the disk's serial ($serial) to continue: " answer
+    [ "$answer" = "$serial" ] || die "cancelled; nothing was written"
+    say "Writing"
+    zstd -q -dc "$img" | dd of="$dev" bs=4M iflag=fullblock oflag=direct conv=fsync status=progress
+    say "Reading it back to make sure it was written correctly"
+    blockdev --flushbufs "$dev"
+    cmp <(zstd -q -dc "$img") <(head -c "$size" "$dev") || die "the disk does not match the image; do not use it"
+    say "DONE. This disk has the same IDs as the original: never boot with both connected."
+}
+
+grow_root() {  # grow_root DISK PARTITION: use the whole disk
+    echo ", +" | sfdisk -q --no-reread --force -N 2 "$1"
+    partx -u "$1" || true
+    resize2fs "$2"
+}
+
+clone_identity() {  # make this system a separate server called $1
+    local mac f iface prefs="/$PLEX/Preferences.xml" key
+    say "Turning this copy into a new server named $1"
+    rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub; ssh-keygen -A
+    rm -f /etc/machine-id; systemd-machine-id-setup
+    rm -f /var/lib/tailscale/tailscaled.state   # Tailscale: signed out, so it cannot pose as the original
+    # Plex: new server identity, signed out. Libraries and watch history stay.
+    if [ -f "$prefs" ]; then
+        for key in MachineIdentifier ProcessedMachineIdentifier AnonymousMachineIdentifier CertificateUUID \
+                   PlexOnlineToken PlexOnlineUsername PlexOnlineMail PlexOnlineHome PubSubServer \
+                   PubSubServerRegion PubSubServerPing; do
+            sed -i -E "s/ $key=\"[^\"]*\"//" "$prefs"
+        done
+        sed -i -E "s/ FriendlyName=\"[^\"]*\"/ FriendlyName=\"$1\"/" "$prefs"
+        rm -f -- "/$PLEX"/Cache/cert*.p12
+    fi
+    # Network: drop the original Pi's hardware address, otherwise both clash on one network.
+    python3 - "$1" <<'EOF'
+import json, subprocess, sys
+def conf(*a): return subprocess.run(["omv-confdbadm", *a], check=True, capture_output=True, text=True).stdout
+for i in json.loads(conf("read", "conf.system.network.interface")):
+    if i.get("altmacaddress"):
+        i["altmacaddress"] = ""
+        conf("update", "conf.system.network.interface", json.dumps(i))
+dns = json.loads(conf("read", "conf.system.network.dns"))
+dns["hostname"] = sys.argv[1]
+conf("update", "conf.system.network.dns", json.dumps(dns))
+EOF
+    for f in /etc/netplan/*-openmediavault-*.yaml; do
+        [ -f "$f" ] || continue
+        iface=${f##*-openmediavault-}; iface=${iface%.yaml}
+        mac=$(cat "/sys/class/net/$iface/address" 2>/dev/null || true)
+        [ -n "$mac" ] || continue
+        sed -i -E "/^      macaddress:/d; s/^(        macaddress: ).*/\1\"$mac\"/" "$f"
+    done
+    sed -i "s/\b$(tr '[:upper:]' '[:lower:]' </etc/hostname)\b/${1,,}/g" /etc/hosts
+    echo "$1" > /etc/hostname
+}
+
+firstboot() {
+    [ -e /etc/raspi5-omv-firstboot-pending ] || die "this only runs on a freshly restored image"
+    local root name=""
+    root=$(findmnt -no SOURCE /)
+    if [ -f /etc/omv-clone-stage2 ]; then   # second boot of a new server: let OMV rewrite its own files
+        rm -f /etc/omv-clone-stage2 /etc/raspi5-omv-firstboot-pending
+        systemd-run --unit=raspi5-omv-rename --property=After=multi-user.target --no-block \
+            omv-salt deploy run hostname hosts systemd-networkd avahi samba issue
+        return
+    fi
+    grow_root "$(disk_of "$root")" "$root" || say "Could not enlarge the system partition; run raspi-config later"
+    if [ -f /boot/firmware/omv-clone.txt ]; then
+        name=$(sed -n 's/^HOSTNAME=//p' /boot/firmware/omv-clone.txt | head -1 | tr -d '\r ')
+        if [[ $name =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,13}[A-Za-z0-9])?$ ]]; then
+            clone_identity "$name"
+            mv /boot/firmware/omv-clone.txt /boot/firmware/omv-clone.done.txt
+            touch /etc/omv-clone-stage2
+            sync; systemctl --no-block reboot
+            return
+        fi
+        say "omv-clone.txt needs HOSTNAME= with 1-15 letters, digits or dashes; keeping the original identity"
+        return   # the pending mark stays, so a corrected name is picked up on the next boot
+    fi
+    rm -f /etc/raspi5-omv-firstboot-pending
+}
+
+cmd=${1:-help}; [ $# -gt 0 ] && shift
+case $cmd in
+    create|verify|restore|firstboot|list) [ "$EUID" = 0 ] || die "run this with sudo" ;;
+    *) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
+esac
+if [ "$cmd" = list ]; then ls -lht /srv/dev-disk-by-uuid-*/system-images/*.img.zst 2>/dev/null || echo "no images yet"; exit; fi
+if [ "$cmd" != firstboot ]; then
+    exec 9>/run/raspi5-omv-image.lock; flock -n 9 || die "another raspi5-omv-image is already running"
+fi
+trap cleanup EXIT
+trap 'echo "ERROR: step failed at line $LINENO" >&2' ERR
+trap 'exit 130' INT TERM
+"$cmd" "$@"
