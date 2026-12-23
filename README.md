@@ -18,8 +18,8 @@ The full step-by-step guide covers installing, backing up, restoring and trouble
 
 | Version | Best for |
 |---|---|
-| [PDF](docs/user-guide.pdf) | Reading on GitHub, or printing |
-| [HTML](docs/user-guide.html) | Copying commands: every command has a copy button. GitHub shows the file's code, so use the download button there, then open the file in your browser. |
+| [PDF](docs/user-guide.pdf) | Reading on GitHub, or printing. In most PDF viewers, a copy icon opens each command ready to copy. |
+| [HTML](docs/user-guide.html) | Copying commands with one click. GitHub shows the file's code, so use the download button there, then open the file in your browser. |
 
 ## Requirements
 
@@ -36,11 +36,11 @@ The full step-by-step guide covers installing, backing up, restoring and trouble
 **1. Install the plugin.** Run these on the server:
 
 ```bash
-cd /tmp && wget https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.0_all.deb
+cd /tmp && wget https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.1_all.deb
 ```
 
 ```bash
-sudo apt install /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.0_all.deb
+sudo apt install /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.1_all.deb
 ```
 
 **2. Make an image.** Reload OMV with Ctrl+F5, log in, and open **System > System Image > Create image**. Or use a terminal:
@@ -51,7 +51,7 @@ sudo raspi5-omv-image create
 
 **3. Copy the image and its `.info` file to another computer.** The [guide](docs/user-guide.pdf) shows how, in section 7.
 
-**4. If the system disk ever fails,** write the image to a spare disk with Raspberry Pi Imager. Choose **Use custom**, and answer **No** to customisation settings. Swap the disk in and boot. Never boot with the old and new disks both connected.
+**4. If the system disk ever fails,** write the image to a spare disk with Raspberry Pi Imager. Choose **Use custom**, and skip any customisation settings. Swap the disk in and boot. Never boot with the old and new disks both connected. Afterwards, switch on monitoring for the new disk (guide, section 8).
 
 > **Warning:** an image contains your server's passwords and keys. Never upload it to a public place.
 
@@ -69,9 +69,9 @@ sudo raspi5-omv-image create
 
 ## What has been tested
 
-The tools were developed on a Raspberry Pi 5 (4 GB) with Debian 13, openmediavault 8.9.4 and Plex. Version 1.0.0 is a generalized copy of what ran there.
+The tools were developed on a Raspberry Pi 5 with Debian 13, openmediavault 8.9.4 and Plex. Version 1.0.1 is a generalized copy of what ran there.
 
-| Test | Original version, on the Pi 5 | Public version 1.0.0 |
+| Test | Original version, on the Pi 5 | Public version 1.0.1 |
 |---|---|---|
 | Make and check an image while the server runs | Passed | **Not yet repeated on a Pi** |
 | Plugin page: list, create, check, health check | Passed | **Not yet repeated on a Pi**; package builds, code checked |
@@ -79,7 +79,7 @@ The tools were developed on a Raspberry Pi 5 (4 GB) with Debian 13, openmediavau
 | Restore to a larger disk, compared byte for byte | Passed | Same code |
 | Raspberry Pi Imager writes and verifies an image | Passed | Same file format |
 | New-server mode | Passed, in simulation | Passed, in simulation |
-| **Booting a restored disk in a real Pi 5** | **Not tested yet** | **Not tested yet** |
+| **Booting a restored disk in a real Pi 5** | **Passed**, on a new SSD of a different make | **Not yet repeated on a Pi** |
 
 Try a restore once with a spare disk before you rely on it. Reports of what worked, or didn't, are welcome in Issues. Please remove serial numbers, addresses and names first.
 
@@ -92,7 +92,7 @@ Try a restore once with a spare disk before you rely on it. Reports of what work
 | [`tools/`](tools) | The two command-line tools, which also work without the plugin |
 | [`plugin/`](plugin) | The plugin's source and build script |
 
-To rebuild the plugin, run `./plugin/build-plugin.sh`. To rebuild the guide, run `./docs/src/build-guide.py`.
+To rebuild the plugin, run `python3 plugin/build-plugin.py`. To rebuild the guide, run `python3 docs/src/build-guide.py`; the PDF also needs a Chrome-type browser and PdfCraft.
 
 ## License and disclaimer
 

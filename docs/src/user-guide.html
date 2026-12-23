@@ -101,6 +101,7 @@ footer{margin-top:3rem;color:var(--muted);font-size:.85rem;border-top:1px solid 
 }
 .phx{color:var(--accent);font-style:italic}
 .cmd.nosh pre::before{content:""}
+.cmd.ps pre::before{content:"PS> "}
 h4{margin:1.4rem 0 .4rem}
 </style>
 </head>
@@ -108,11 +109,11 @@ h4{margin:1.4rem 0 .4rem}
 <main>
 <h1>Open Media Vault Backup &amp; Recovery for Raspberry Pi 5</h1>
 <p class="sub"><b>User guide.</b> Make, check, copy and restore a whole-disk system image of an openmediavault 8 server on a Raspberry Pi 5, or use one to build a second server.<br>
-Plugin: <code>openmediavault-raspi5-whole-disk-backup-and-recovery-tool</code> 1.0.0 &nbsp;·&nbsp; December 2026</p>
+Plugin: <code>openmediavault-raspi5-whole-disk-backup-and-recovery-tool</code> 1.0.1 &nbsp;·&nbsp; December 2026</p>
 
 <div class="box">
 <strong>How to read this guide</strong>
-<p>Each <b>dark box</b> is a command. In the HTML version, click the copy icon on its right to copy it, then paste it into a terminal. Text in <span class="phx">orange italics</span> is a placeholder you must replace with your own value.</p>
+<p>Each <b>dark box</b> is a command. Click the copy icon on its right, then paste the command into a terminal. In the PDF, the icon opens a small box with the command selected: press Ctrl+C, then Esc. If your PDF viewer doesn't support that, select the text instead. Text in <span class="phx">orange italics</span> is a placeholder you must replace with your own value.</p>
 <p>Example outputs are color-coded: <b style="color:var(--good)">green = normal</b>, <b style="color:var(--warn)">amber = worth a look</b>, <b style="color:var(--bad)">red = something is wrong</b>. Outputs labelled <i>captured</i> were recorded on a real Raspberry Pi 5; outputs labelled <i>example</i> show the tool's exact messages with made-up values.</p>
 <p>Numbered orange circles on screenshots match the numbered notes under each picture. In every screenshot and output, names, addresses, disk details and IDs have been replaced with generic ones, such as <code>omv-pi5</code>. Yours will look different.</p>
 </div>
@@ -156,7 +157,7 @@ Plugin: <code>openmediavault-raspi5-whole-disk-backup-and-recovery-tool</code> 1
 </table>
 
 <div class="choose">
-<div><h4>Recover the same server</h4><p>For when the system disk fails or the system breaks.</p><p>Write the image to a spare disk, swap it in and boot. <a href="#s8">Section 8</a>.</p></div>
+<div><h4>Recover the same server</h4><p>For when the system disk fails or the system breaks.</p><p>Write the image to a spare disk, swap it in, boot, then switch on monitoring for the new disk. <a href="#s8">Section 8</a>.</p></div>
 <div><h4>Build a new, separate server</h4><p>A second Pi 5 with the same setup but its own name and identity.</p><p>Write the image and add one small text file before first boot. <a href="#s9">Section 9</a>.</p></div>
 </div>
 
@@ -187,7 +188,7 @@ openmediavault	8.9.4-1
 <table>
 <tr><th>You need</th><th>Details</th></tr>
 <tr><td>The image file <b>and</b> its <code>.info</code> file</td><td>They come in pairs, for example <code>omv-pi5-2026-12-20_1822.img.zst</code> and <code>omv-pi5-2026-12-20_1822.info</code>. The <code>.info</code> file holds the checksum.</td></tr>
-<tr><td>A spare disk</td><td>A USB SSD is best; a good microSD card also works. It must be at least as big as the image when unpacked: the space used on your system disk plus about 10% and 1 GB. Everything on it is erased. The system grows to fill a larger disk on first boot.</td></tr>
+<tr><td>A spare disk</td><td>A USB SSD is best; a good microSD card also works. A bare SSD needs a USB adapter. Check first that nothing on it is still needed. It must be at least as big as the image when unpacked: the space used on your system disk plus about 10% and 1 GB. Everything on it is erased. The system grows to fill a larger disk on first boot.</td></tr>
 <tr><td>A computer to write the disk</td><td><b>Any</b> Windows, Mac or Linux computer with Raspberry Pi Imager; or a Linux computer, or the server itself, with <code>raspi5-omv-image restore</code>.</td></tr>
 </table>
 <h3>Open a terminal on the server</h3>
@@ -199,21 +200,21 @@ openmediavault	8.9.4-1
 <p>OMV's <b>System › Plugins</b> page only lists plugins from online repositories, so this one is installed from a terminal. Afterwards it works like any other plugin.</p>
 <h3>Step 1 – Get the file onto the server</h3>
 <p>Either download it on the server:</p>
-<div class="cmd"><span class="where">On the server</span><pre><code>cd /tmp &amp;&amp; wget https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.0_all.deb</code></pre></div>
+<div class="cmd"><span class="where">On the server</span><pre><code>cd /tmp &amp;&amp; wget https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.1_all.deb</code></pre></div>
 <p>or download it on your computer from the <code>dist</code> folder of this project and copy it over:</p>
-<div class="cmd"><span class="where">On your computer, in the folder holding the file</span><pre><code>scp openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.0_all.deb <span class="ph">user</span>@<span class="ph">192.168.1.50</span>:/tmp/</code></pre></div>
+<div class="cmd"><span class="where">On your computer, in the folder holding the file</span><pre><code>scp openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.1_all.deb <span class="ph">user</span>@<span class="ph">192.168.1.50</span>:/tmp/</code></pre></div>
 <p>With a different SSH port, add <code>-P <span class="ph">PORT</span></code> (capital P) after <code>scp</code>.</p>
 <h3>Step 2 – Check the download</h3>
-<div class="cmd"><span class="where">On the server</span><pre><code>sha256sum /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.0_all.deb</code></pre></div>
+<div class="cmd"><span class="where">On the server</span><pre><code>sha256sum /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.1_all.deb</code></pre></div>
 <p>The long number must match the one in <code>dist/SHA256SUMS</code> in this project. If it doesn't, download the file again.</p>
 <h3>Step 3 – Install it</h3>
-<div class="cmd"><span class="where">On the server</span><pre><code>sudo apt install /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.0_all.deb</code></pre></div>
+<div class="cmd"><span class="where">On the server</span><pre><code>sudo apt install /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.1_all.deb</code></pre></div>
 <p>If asked <code>Do you want to continue? [Y/n]</code>, press Enter.</p>
 <div class="out good"><div class="label">✔ Normal <small>example, shortened</small></div><pre>Installing:
   openmediavault-raspi5-whole-disk-backup-and-recovery-tool
 ...
-Unpacking openmediavault-raspi5-whole-disk-backup-and-recovery-tool (1.0.0) ...
-<span class="g">Setting up openmediavault-raspi5-whole-disk-backup-and-recovery-tool (1.0.0) ...</span>
+Unpacking openmediavault-raspi5-whole-disk-backup-and-recovery-tool (1.0.1) ...
+<span class="g">Setting up openmediavault-raspi5-whole-disk-backup-and-recovery-tool (1.0.1) ...</span>
 Processing triggers for openmediavault (8.9.4-1) ...
 Updating workbench configuration files ...
 Restarting engine daemon ...</pre></div>
@@ -335,16 +336,51 @@ tar: Exiting with failure status due to previous errors</pre></div>
 <p><b>What to do:</b> the server password was wrong, or that user may not use <code>sudo</code> (<a href="#s2">section 2</a>). Run it again.</p>
 <div class="out bad"><div class="label">✘ Something is wrong</div><pre><span class="r">MISMATCH - do not use this copy</span></pre></div>
 <p><b>What to do:</b> the copy was interrupted or damaged. Delete both files from your computer and copy them again.</p>
-<h3>Windows, or without the network</h3>
+<h3>Windows</h3>
+<p>Open <b>PowerShell</b> in the folder where you want the image; in File Explorer, right-click the folder and choose <b>Open in Terminal</b>. With a different SSH port, add <code>-p <span class="ph">PORT</span></code> after <code>ssh</code> in steps 1 and 2.</p>
+<ol class="steps">
+<li>Unlock admin rights on the server. They stay unlocked for a few minutes.
+<div class="cmd ps"><span class="where">On your Windows computer, in PowerShell</span><pre><code>ssh -t <span class="ph">user@192.168.1.50</span> sudo -v</code></pre></div></li>
+<li>Copy the image and its <code>.info</code> file straight away. Replace the image name without its ending, the user and address, and the folder shown by <code>raspi5-omv-image list</code>. Expect about 20 minutes over Wi-Fi for a 17 GB image, with no progress shown.
+<div class="cmd ps"><span class="where">On your Windows computer, same window</span><pre><code>$F='<span class="ph">omv-pi5-2026-12-20_1822</span>'; $S='<span class="ph">user@192.168.1.50</span>'; $D='<span class="ph">/srv/dev-disk-by-uuid-…/system-images</span>'; cmd /c "ssh $S sudo -n tar -C $D -cf - $F.img.zst $F.info | tar -xvf -"</code></pre></div></li>
+<li>Check the copy is intact:
+<div class="cmd ps"><span class="where">On your Windows computer, same window</span><pre><code>if ((Get-FileHash "$F.img.zst").Hash -eq (Select-String '^sha256=(.+)' "$F.info").Matches[0].Groups[1].Value) { 'MATCH - the copy is intact' } else { 'MISMATCH - do not use this copy' }</code></pre></div></li>
+</ol>
+<div class="out good"><div class="label">✔ Normal <small>example</small></div><pre>x omv-pi5-2026-12-20_1822.img.zst
+x omv-pi5-2026-12-20_1822.info
+<span class="g">MATCH - the copy is intact</span></pre></div>
+<div class="out bad"><div class="label">✘ Something is wrong <small>example</small></div><pre><span class="r">sudo: a password is required</span></pre></div>
+<p><b>What to do:</b> admin rights had expired. Repeat step 1, then step 2 straight away. If it happens every time, your server asks for the password in each new connection; use a USB disk instead, as below.</p>
+<h3>Without the network</h3>
 <p>Plug a USB disk into the server, mount it in OMV under <b>Storage › File Systems</b>, and copy both files to it. Then unmount it in OMV before you unplug it.</p>
 <div class="cmd"><span class="where">On the server</span><pre><code>sudo cp -v <span class="ph">/srv/dev-disk-by-uuid-…/system-images/omv-pi5-2026-12-20_1822</span>.{img.zst,info} <span class="ph">/srv/dev-disk-by-uuid-USB-DISK</span>/</code></pre></div>
 
 <h2 id="s8">8. Recover the same server</h2>
 <p>Use this when the system disk has failed, the server no longer boots, or an update broke something. Your data disks are not touched.</p>
+<p>There are three steps: write the image, swap the disk, then switch on monitoring for the new disk.</p>
 <h3>Step 1 – Write the image to a spare disk</h3>
 <p>Pick <b>one</b> of these methods.</p>
 <h4>Method 1: Raspberry Pi Imager (any Windows, Mac or Linux computer)</h4>
-<p>Install Imager from <code>raspberrypi.com/software</code>; on Ubuntu or Debian you can run <code>sudo apt install rpi-imager</code>. Connect the spare disk, then open Imager. These screenshots are from Imager 1.8.5; newer versions look different but ask for the same things.</p>
+<p>Install Imager from <code>raspberrypi.com/software</code>. On Ubuntu or Debian you can run <code>sudo apt install rpi-imager</code>. These steps are for <b>Imager 2</b>; pictures of the older version 1.8.5 follow them.</p>
+<div class="box bad"><strong>This erases the whole disk you choose</strong><p>Check that nothing on the spare disk is still needed, and unplug any other USB disks.</p></div>
+<ol class="steps">
+<li>Connect the spare disk. If Windows offers to format it, click <b>Cancel</b>. Open Imager.</li>
+<li><b>Device</b>: choose <b>Raspberry Pi 5</b>, then <b>Next</b>.</li>
+<li><b>OS</b>: scroll to the bottom of the list and choose <b>Use custom</b>. Pick the <code>.img.zst</code> file, not the <code>.info</code> file. There is no need to unpack it. Then <b>Next</b>.</li>
+<li><b>Storage</b>: choose the spare disk. Leave <b>Exclude system drives</b> ticked: it hides your computer's own disk. Then <b>Next</b>.
+<div class="box warn"><strong>The name may be the adapter's, not the disk's</strong><p>A disk in a USB adapter can appear under the adapter's name instead of its own. Go by the size as well. If you're unsure, unplug the disk: the entry that disappears is the right one.</p></div></li>
+<li><b>Customisation</b>: Imager normally skips this step for a file from your own computer. If it does appear, choose <b>Skip customisation</b>. Customising would change the user, password, Wi-Fi and SSH settings inside the image.</li>
+<li><b>Writing</b>: check the summary. It must name your image file and the spare disk. Click <b>Write</b>.</li>
+<li>Imager warns that it will erase the disk. Read the disk name once more, then click <b>I understand, erase and write</b>.</li>
+<li>Wait while it writes and then verifies. Don't click <b>Skip verification</b>: that check is what proves the disk was written correctly.</li>
+<li>When it says <b>Write complete</b>, click <b>Finish</b>, unplug the disk and go to <a href="#s8b">step 2</a>. If Windows offers to format a disk, click <b>Cancel</b>: it can't read the Linux part.</li>
+</ol>
+<div class="out bad"><div class="label">✘ Something is wrong <small>Imager's own message</small></div><pre><span class="r">Verifying write failed. Contents of SD card is different from what was written to it.</span></pre></div>
+<p><b>What to do:</b> don't use the disk. Write it again with another USB port or adapter. If it fails again, try another disk.</p>
+<figure class="small"><img src="{{IMG:imager2-summary}}" alt="Imager 2 summary before writing"><figcaption>Imager 2: the summary. Check the image and the disk here, before you click <b>Write</b>.</figcaption></figure>
+<figure class="small"><img src="{{IMG:imager2-done}}" alt="Imager 2 Write complete"><figcaption>Imager 2: finished. The disk has already been ejected, so you can unplug it.</figcaption></figure>
+<h4>The older Imager 1.8.5, in pictures</h4>
+<p>The order is the same, but the buttons look different.</p>
 <figure class="small"><img src="{{IMG:imager-01-start}}" alt="Imager start screen"><figcaption>Figure 5 – Imager's start screen. Work left to right.</figcaption><ol class="callouts"><li><b>Choose Device</b>: which Pi the disk is for.</li><li><b>Choose OS</b>: the image file.</li><li><b>Choose Storage</b>: the spare disk to write.</li><li><b>Next</b> becomes clickable once all three are chosen.</li></ol></figure>
 <figure class="small"><img src="{{IMG:imager-02-device}}" alt="Choose Device list"><figcaption>Figure 6 – Choose Device</figcaption><ol class="callouts"><li>Pick <b>Raspberry Pi 5</b>.</li></ol></figure>
 <figure class="small"><img src="{{IMG:imager-03-os}}" alt="Choose OS list scrolled to the bottom"><figcaption>Figure 7 – Choose OS, scrolled to the bottom of the list</figcaption><ol class="callouts"><li>Pick <b>Use custom</b>.</li></ol></figure>
@@ -383,7 +419,7 @@ nvme0n1   1.8T Example NVMe 2TB    SN-NVME-0001</pre></div>
 <div class="cmd"><span class="where">On the server</span><pre><code>sudo raspi5-omv-image restore <span class="ph">/srv/dev-disk-by-uuid-…/system-images/omv-pi5-2026-12-20_1822.img.zst</span> /dev/<span class="ph">sdc</span></code></pre></div>
 On another Linux computer with <code>zstd</code> installed, use the copy in this project's <code>tools</code> folder:
 <div class="cmd"><span class="where">On a Linux computer</span><pre><code>sudo ./tools/raspi5-omv-image restore <span class="ph">omv-pi5-2026-12-20_1822.img.zst</span> /dev/<span class="ph">sdc</span></code></pre></div></li>
-<li>Type the serial number exactly as shown, then press Enter.</li>
+<li>Type the serial number exactly as shown, then press Enter. A USB adapter may show its own made-up serial.</li>
 </ol>
 <div class="out good"><div class="label">✔ Normal <small>example</small></div><pre>[15:10:02] Checking the image's checksum
 
@@ -411,15 +447,54 @@ Type the disk's serial (SN-SPARE-0001) to continue: <b>SN-SPARE-0001</b>
 </table>
 
 <h3 id="s8b">Step 2 – Swap the disk and boot</h3>
-<ol class="steps">
-<li>Shut the server down: the <b>⏻</b> button at the top right of OMV › <b>Shutdown</b>, or <code>sudo poweroff</code>. Wait until the Pi has stopped.</li>
-<li>Remove the old system disk and connect the newly written one in <b>the same place</b>.</li>
-<li>Power on. The first boot takes a few minutes longer while the system grows to fill the disk.</li>
-<li>Open OMV at its usual address and log in as normal. Then run the health check (<a href="#s10">section 10</a>).</li>
-</ol>
 <div class="box bad"><strong>Never boot with both disks connected</strong><p>The restored disk is an exact twin of the original, including its disk IDs. With both connected, the Pi may start from a mix of the two. Keep the old disk unplugged, or wipe it, once the new one works.</p></div>
+<ol class="steps">
+<li>Shut the server down: the <b>⏻</b> button at the top right of OMV › <b>Shutdown</b>, or <code>sudo poweroff</code>. Wait for the green light to stop flashing, then <b>wait 10 more seconds</b> to give USB disks time to finish.</li>
+<li>Disconnect the Pi's power. Then remove the old system disk and connect the newly written one in <b>the same place</b>.</li>
+<li>Connect the power. The first boot takes a few minutes longer while the system grows to fill the disk. It took about a minute in our test, but allow 10.</li>
+<li>Open OMV at its usual address and log in as normal. If it doesn't open, see <a href="#s8d">If the server doesn't start</a>.</li>
+</ol>
 <div class="box"><strong>Changed from microSD to USB or NVMe?</strong><p>The Pi must be set to boot from it. That setting is on the board, not in the image: <code>sudo raspi-config</code> › Advanced Options › Boot Order. Your old setting is recorded as <code>BOOT_ORDER</code> in the <code>.info</code> file.</p></div>
 <div class="box"><strong>Changes since the image was made are not included</strong><p>Settings go back to how they were on the image's date. Files on the data disks are unaffected.</p></div>
+
+<h3 id="s8c">Step 3 – Switch on monitoring for the new disk</h3>
+<p>If you use OMV's disk monitoring, it recognises disks by serial number, so it is still looking for the old one. Your shares work without this step, but OMV won't watch the new system disk until you do it.</p>
+<ol class="steps">
+<li>Open <b>Storage › S.M.A.R.T. › Devices</b> (Figure 19 shows the page). The new disk has no tick under <b>Monitored</b>.</li>
+<li>Click its row, then the <b>Edit</b> button (pencil).</li>
+<li>Tick <b>Monitoring enabled</b> and click <b>Save</b>.</li>
+<li>Apply the change when OMV asks.</li>
+<li>Run the health check (<a href="#s10">section 10</a>). The new disk should be listed with <b>Health OK</b>.</li>
+</ol>
+<p>The old disk needs no clean-up: OMV stops monitoring it by itself.</p>
+
+<h3 id="s8d">If the server doesn't start</h3>
+<p>Give the first boot 10 minutes. Then work down this list and stop when it starts. Always disconnect the power before moving disks.</p>
+<ol class="steps">
+<li><b>Go back to the old disk, if it still works.</b> Unplug the new disk, put the old one back and start the Pi. The server runs as before, and you can sort out the new disk without hurry.</li>
+<li><b>Check the boot order</b> if the new disk is a different kind, such as USB in place of microSD (see the box above).</li>
+<li><b>Try another adapter or port.</b> The adapter the old disk used is known to work. Use a blue USB port.</li>
+<li><b>Write the image again</b> and let the verification finish, or try another disk.</li>
+<li><b>Try the USB adapter workaround</b> below, if the disk is found but the Pi stops or resets while starting.</li>
+</ol>
+<h4>USB adapter workaround</h4>
+<p>Some USB adapters have trouble with the fast transfer mode Linux uses, called UAS. You can switch it off for one adapter model. That makes the disk somewhat slower, but is safe. It affects every adapter with the same ID.</p>
+<ol class="steps">
+<li>Plug the new disk into your computer and find the adapter's ID. On Linux, use <code>lsusb</code>; the ID looks like <code>1234:abcd</code>. On Windows:
+<div class="cmd ps"><span class="where">On a Windows computer, in PowerShell</span><pre><code>Get-PnpDevice -PresentOnly | Where-Object InstanceId -match '^USB\\VID' | Where-Object FriendlyName -match 'Mass Storage|UAS' | Select-Object FriendlyName, InstanceId</code></pre></div>
+<div class="out good"><div class="label">✔ Normal <small>example</small></div><pre>FriendlyName                                InstanceId
+------------                                ----------
+USB Attached SCSI (UAS) Mass Storage Device USB\<b>VID_1234&amp;PID_ABCD</b>\0123456789</pre></div>
+Here the ID is <code>1234:abcd</code>: the four characters after <code>VID_</code>, a colon, then the four after <code>PID_</code>. If nothing is listed, the disk isn't connected.</li>
+<li>Open the small drive named <b>bootfs</b> and open <code>cmdline.txt</code> in a plain text editor. It holds <b>one single line</b>.</li>
+<li>Go to the end of that line, type a space, then add this, with your adapter's ID. Don't start a new line.
+<div class="cmd nosh"><span class="where">Add to the end of the line in cmdline.txt</span><pre><code>usb-storage.quirks=<span class="ph">1234:abcd</span>:u</code></pre></div>
+<div class="out good"><div class="label">✔ Normal <small>the whole file afterwards, still one line</small></div><pre>console=serial0,115200 console=tty1 root=PARTUUID=11111111-02 rootfstype=ext4 fsck.repair=yes rootwait <span class="g">usb-storage.quirks=1234:abcd:u</span></pre></div>
+<div class="out bad"><div class="label">✘ Something is wrong <small>example: the text was put on a second line</small></div><pre>console=serial0,115200 console=tty1 root=PARTUUID=11111111-02 rootfstype=ext4 fsck.repair=yes rootwait
+<span class="r">usb-storage.quirks=1234:abcd:u</span></pre></div>
+<b>What to do:</b> join the two lines with one space. The Pi ignores a second line.</li>
+<li>Save the file, eject the disk safely, plug it into the Pi and start it.</li>
+</ol>
 
 <h2 id="s9">9. Build a new server from the image</h2>
 <p>This makes a second Raspberry Pi 5 with the same setup (users, share settings, plugins, Plex libraries) but its own name, network identity, SSH keys and Plex identity, so both can be on one network.</p>
@@ -489,8 +564,9 @@ System
 <tr><th>Warning</th><th>What to do</th></tr>
 <tr><td><code>no S.M.A.R.T. data</code></td><td>Normal for USB sticks, and for some USB adapters. For an SSD or hard disk, try another adapter.</td></tr>
 <tr><td><code>N new cable/adapter errors since …</code></td><td>Reseat the cable, or try another cable or port. If it keeps rising, replace the USB adapter.</td></tr>
-<tr><td><code>N new unclean power losses since …</code></td><td>The disk lost power without a clean shutdown. Always shut down from OMV, and check the power supply.</td></tr>
+<tr><td><code>N new unclean power losses since …</code></td><td>The disk lost power before it was ready. Always shut down from OMV, wait 10 seconds after the green light stops flashing, and check the power supply. One extra on a USB disk after a normal shutdown can come from its adapter, even if you wait, and is not a fault.</td></tr>
 <tr><td><code>N% of rated life used - plan a replacement</code></td><td>Shown from 80%. Buy a replacement; for the system disk, restore an image to it.</td></tr>
+<tr><td><code>life used unknown</code> (in the disk's own block, not a warning)</td><td>The disk doesn't report its wear, so no wear warning is possible. Keep an eye on its age.</td></tr>
 <tr><td><code>hot (N C)</code></td><td>60 °C or more. Improve the airflow.</td></tr>
 <tr><td><code>the Pi has seen low voltage or overheating</code></td><td>Use the official 27 W Raspberry Pi 5 power supply, and check the Pi's cooling.</td></tr>
 <tr><td><code>S.M.A.R.T. monitoring is inactive</code></td><td>Turn it on under <b>Storage › S.M.A.R.T. › Settings</b> (Figure 20).</td></tr>
@@ -516,7 +592,7 @@ System
 <h3>OMV's own monitoring</h3>
 <p>The health check only runs when you start it. OMV can also watch the disks all the time:</p>
 <figure><img src="{{IMG:smart-devices}}" alt="OMV S.M.A.R.T. Devices page"><figcaption>Figure 19 – Storage › S.M.A.R.T. › Devices</figcaption>
-<ol class="callouts"><li>Open <b>Storage › S.M.A.R.T. › Devices</b>.</li><li>A tick under <b>Monitored</b> means OMV watches the disk. To add one, select it, click the pencil and turn monitoring on.</li><li><b>Temperature</b>: roughly 30–50 °C is normal.</li><li><b>Status</b> should be a green <b>Good</b>. A blue <b>Standby</b> only means the disk is resting.</li></ol></figure>
+<ol class="callouts"><li>Open <b>Storage › S.M.A.R.T. › Devices</b>.</li><li>A tick under <b>Monitored</b> means OMV watches the disk. To add one, select it, click the pencil and turn monitoring on. Do this for the new disk after a restore (<a href="#s8c">section 8, step 3</a>).</li><li><b>Temperature</b>: roughly 30–50 °C is normal.</li><li><b>Status</b> should be a green <b>Good</b>. A blue <b>Standby</b> only means the disk is resting.</li></ol></figure>
 <figure><img src="{{IMG:smart-settings}}" alt="OMV S.M.A.R.T. Settings page"><figcaption>Figure 20 – Storage › S.M.A.R.T. › Settings, with settings that suit SSDs</figcaption>
 <ol class="callouts"><li><b>Enabled</b> must be ticked, or OMV doesn't watch the disks at all.</li><li><b>Check interval</b>: 1800 seconds is every 30 minutes.</li><li><b>Power mode: Never</b> checks a disk even when it is asleep. That suits SSDs. With hard disks that you want to stay asleep, choose <b>Standby</b>.</li><li><b>Maximum</b>: OMV reports a disk that reaches this temperature.</li></ol></figure>
 
@@ -558,7 +634,9 @@ System
 <tr><td><code>ERROR: file system check failed</code></td><td>The image has file system errors.</td><td>Don't trust that image. Make a new one, or use an older one.</td></tr>
 <tr><td><code>omv-clone.txt needs HOSTNAME= …; keeping the original identity</code></td><td>The new server's name was not accepted.</td><td>Switch the Pi off, fix the name in <code>omv-clone.txt</code> on <b>bootfs</b>, and start it again. It retries on the next boot.</td></tr>
 <tr><td><code>Could not enlarge the system partition</code></td><td>The system works, but doesn't use the whole disk.</td><td>Run <code>sudo raspi-config</code> › Advanced Options › Expand Filesystem.</td></tr>
-<tr><td>The restored Pi doesn't start</td><td>The disk may not be bootable, or the Pi isn't set to boot from it.</td><td>Use the same port as the old disk, check the boot order (<a href="#s8b">section 8, step 2</a>), and write the image again. Try another disk.</td></tr>
+<tr><td>The restored Pi doesn't start</td><td>The disk or its USB adapter may not suit the Pi, the disk wasn't written correctly, or the Pi isn't set to boot from it.</td><td>Follow <a href="#s8d">If the server doesn't start</a>. If the old disk still works, put it back first.</td></tr>
+<tr><td>The new system disk isn't ticked under <b>Monitored</b></td><td>Normal after a restore: OMV knows disks by serial number.</td><td>Do <a href="#s8c">section 8, step 3</a>.</td></tr>
+<tr><td>The spare disk has an unfamiliar name in Imager</td><td>You're seeing the USB adapter's name.</td><td>Go by the size, or unplug it and see which entry disappears.</td></tr>
 </table>
 
 <h2 id="s14">14. Quick reference</h2>
@@ -577,23 +655,23 @@ System
 
 <h2 id="s15" class="keep">15. What has been tested, license and disclaimer</h2>
 <h3>Tested</h3>
-<p>The tools were developed on one server: a Raspberry Pi 5 (4 GB) with Debian 13, openmediavault 8.9.4 and Plex, a USB SSD system disk, and USB and NVMe data disks. This public version, 1.0.0, has generic names and extra checks for other setups.</p>
+<p>The tools were developed on one server: a Raspberry Pi 5 with Debian 13, openmediavault 8.9.4 and Plex, a USB SSD system disk, and USB and NVMe data disks. This public version, 1.0.1, has generic names and extra checks for other setups.</p>
 <table>
-<tr><th>Test</th><th>Original version, on the Pi 5</th><th>Public version 1.0.0</th></tr>
+<tr><th>Test</th><th>Original version, on the Pi 5</th><th>Public version 1.0.1</th></tr>
 <tr><td>Make and check an image while the server runs</td><td>Passed</td><td><b>Not yet repeated on a Pi</b></td></tr>
 <tr><td>Plugin page: list, create, check, health check</td><td>Passed</td><td><b>Not yet repeated on a Pi</b>; package builds, code checked</td></tr>
 <tr><td>Refusing to overwrite disks in use, partitions, or after a wrong serial</td><td>Passed</td><td>Passed, in simulation</td></tr>
 <tr><td>Restore to a larger disk, compared byte for byte</td><td>Passed</td><td>Same code</td></tr>
 <tr><td>Raspberry Pi Imager writes and verifies an image</td><td>Passed</td><td>Same file format</td></tr>
 <tr><td>New-server mode: new name, keys and network identity</td><td>Passed, in simulation</td><td>Passed, in simulation</td></tr>
-<tr><td><b>Booting a restored disk in a real Raspberry Pi 5</b></td><td colspan="2"><b>Not tested yet.</b> Try it once with a spare disk before you rely on it.</td></tr>
+<tr><td><b>Booting a restored disk in a real Raspberry Pi 5</b></td><td><b>Passed</b>: started from a new SSD of a different make; packages, services and settings matched</td><td><b>Not yet repeated on a Pi.</b> Try it once with a spare disk before you rely on it.</td></tr>
 </table>
 <h3>License and disclaimer</h3>
 <p>Released under the <b>MIT License</b>: you may use, change and share these tools and this guide freely, as long as you keep the copyright and license notice. See the <code>LICENSE</code> file.</p>
 <p>Everything here is provided <b>"as is", without warranty of any kind</b>. The authors are not liable for lost data, damaged hardware, downtime or any other loss from using it. You are responsible for choosing the right disk, for testing your own restores and for keeping your images private. See <code>DISCLAIMER.md</code>.</p>
 <p>This is an independent community project. It is not made, endorsed or supported by the openmediavault project, Raspberry Pi Ltd, Plex or Tailscale. Their names and logos belong to their owners, and are used here only to identify the software shown.</p>
 
-<footer>Open Media Vault Backup &amp; Recovery for Raspberry Pi 5 · User guide for version 1.0.0 · Raspberry Pi 5, Debian 13, openmediavault 8.</footer>
+<footer>Open Media Vault Backup &amp; Recovery for Raspberry Pi 5 · User guide for version 1.0.1 · Raspberry Pi 5, Debian 13, openmediavault 8.</footer>
 </main>
 <script>
 (function () {

@@ -1,0 +1,5 @@
+# Linux scripts must keep Linux line endings, also when cloned on Windows
+* text=auto eol=lf
+*.jpg binary
+*.pdf binary
+*.deb binary

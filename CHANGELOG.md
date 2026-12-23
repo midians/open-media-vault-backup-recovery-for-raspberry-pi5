@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 (December 2026)
+
+- `raspi5-omv-health` reads the wear of SSDs that only report the life they have left, and says "life used unknown" when a disk reports no wear at all.
+- Guide: steps for Raspberry Pi Imager 2, copying an image to a Windows computer, monitoring a new disk after a restore, and what to do if the restored Pi doesn't start.
+- A full recovery onto a new SSD has now been tested on a real Raspberry Pi 5, with the version these tools are based on.
+- The PDF guide has a copy button for every command.
+- The plugin can be built on Windows and Mac as well as Linux.
+
 ## 1.0.0 (December 2026)
 
 First public release.

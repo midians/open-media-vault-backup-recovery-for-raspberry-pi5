@@ -71,7 +71,11 @@ def check(dev):
     if not d.get("model_name"):
         warn.append("%s: no S.M.A.R.T. data (normal for USB sticks; for an SSD or hard disk, check it)" % dev)
         return None
-    attrs = {a["id"]: a["raw"]["value"] for a in d.get("ata_smart_attributes", {}).get("table", [])}
+    table = d.get("ata_smart_attributes", {}).get("table", [])
+    attrs = {a["id"]: a["raw"]["value"] for a in table}
+    # Some SSDs only report the life they have LEFT, as a 100-to-0 score.
+    left = next((a["value"] for a in table if "Life_Left" in a.get("name", "") and 0 < a["value"] <= 100), None)
+    used = attrs.get(202, None if left is None else 100 - left)
     nv = d.get("nvme_smart_health_information_log", {})
     stats = {e["name"]: e["value"] for p in d.get("ata_device_statistics", {}).get("pages", [])
              for e in p.get("table", []) if "value" in e}
@@ -81,7 +85,7 @@ def check(dev):
         "temp": next((t for t in (d.get("temperature", {}).get("current"), attrs.get(194, 0) & 0xff)
                       if t and 0 < t < 125), None),  # some drives report nonsense in one place
         "hours": d.get("power_on_time", {}).get("hours"),
-        "wear_pct": nv.get("percentage_used", stats.get("Percentage Used Endurance Indicator", attrs.get(202))),
+        "wear_pct": nv.get("percentage_used", stats.get("Percentage Used Endurance Indicator", used)),
         "bad_blocks": nv.get("media_errors", attrs.get(5, 0) + attrs.get(197, 0) + attrs.get(198, 0)),
         "crc_errors": attrs.get(199, 0),
         "power_cycles": nv.get("power_cycles", d.get("power_cycle_count")),
@@ -260,8 +264,9 @@ def main():
         rows.append(r)
         compare(r, last.get(r["serial"], {}))
         print("%s  %s  (serial %s)" % (dev, r["model"], r["serial"]))
-        print("  Health %s | %s C | %s%% of life used | %s h on | bad blocks %s" % (
-            {True: "OK", False: "FAILING", None: "unknown"}[r["passed"]], r["temp"], r["wear_pct"], r["hours"], r["bad_blocks"]))
+        wear = "life used unknown" if r["wear_pct"] is None else "%s%% of life used" % r["wear_pct"]
+        print("  Health %s | %s C | %s | %s h on | bad blocks %s" % (
+            {True: "OK", False: "FAILING", None: "unknown"}[r["passed"]], r["temp"], wear, r["hours"], r["bad_blocks"]))
         print("  Power cycles %s, unclean power losses %s | cable errors %s" % (
             r["power_cycles"], r["unclean_power_loss"], r["crc_errors"]))
         print("  Last self-test: " + r["selftest"])

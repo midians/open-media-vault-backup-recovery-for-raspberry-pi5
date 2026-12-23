@@ -1,5 +1,5 @@
 Package: openmediavault-raspi5-whole-disk-backup-and-recovery-tool
-Version: 1.0.0
+Version: 1.0.1
 Architecture: all
 Maintainer: midians <midians@users.noreply.github.com>
 Section: admin
