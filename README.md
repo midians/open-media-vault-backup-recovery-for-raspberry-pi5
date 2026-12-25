@@ -6,6 +6,7 @@ Back up the whole system disk of an [openmediavault](https://www.openmediavault.
 
 *Names, addresses, disk details and IDs in all screenshots have been replaced with generic ones.*
 
+- **Tested for real.** Version 1.1.0 was installed from this page on a real Raspberry Pi 5, made a backup, and the Pi then started from that backup on a different SSD. [See exactly what was tested](#what-has-been-tested).
 - **One bootable file.** The operating system, OMV settings, users, plugins and Plex libraries are saved in one compressed image. Plex is optional and keeps running.
 - **No Linux skills needed.** After one pasted command to install it, backing up is done with buttons.
 - **Restore from any computer.** Write the image with Raspberry Pi Imager on Windows, Mac or Linux, then boot. It fits smaller disks and grows to fill larger ones.
@@ -45,8 +46,10 @@ You need a **Raspberry Pi 5** running **openmediavault 8**, and a separate data 
 1. **Install it.** Paste this into a terminal on the server:
 
    ```bash
-   U=https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist; P=openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb; cd "$(mktemp -d)" && chmod 755 . && wget -nv "$U/$P" "$U/SHA256SUMS" && sha256sum -c SHA256SUMS && sudo apt install -y "./$P"
+   U=https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist; P=openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb; cd "$(mktemp -d)" && chmod 755 . && wget -nv "$U/$P" "$U/SHA256SUMS" && sha256sum -c SHA256SUMS && sudo apt install -y "./$P" && echo INSTALLED
    ```
+
+   It worked if the last line says `INSTALLED`.
 
 2. **Back up.** Reload OMV with Ctrl+F5 and open **System > System Image**. Click **Create image** (the camera).
 3. **Keep a copy elsewhere.** Click the image, then **Copy to a shared folder**. From your computer, copy both files to a USB drive.
@@ -71,21 +74,22 @@ Everything also works from a terminal:
 
 ## What has been tested
 
-The tools were developed on a Raspberry Pi 5 with Debian 13, openmediavault 8.9.4 and Plex. Version 1.1.0 is a generalized copy of what ran there, plus the copy button.
+The tools were developed on a Raspberry Pi 5 with Debian 13, openmediavault 8.9.4 and Plex. Version 1.1.0 is a generalized copy of what ran there, plus the copy button. Its full recovery test used openmediavault 8.9.5.
 
 | Test | Original version, on the Pi 5 | Public version 1.1.0 |
 |---|---|---|
+| Install with the one-line command from this page | Not in that version | Passed, on the Pi 5 |
 | Make and check an image while the server runs | Passed | Passed, on the Pi 5 |
 | Plugin page: list, create, check | Passed | Passed, on the Pi 5 |
-| Disk health check | Passed | Passed, on the Pi 5, from the terminal |
+| Disk health check | Passed | Passed, on the Pi 5, from the page and the terminal |
 | Copy an image to a shared folder, then open it from Windows | Not in that version | Passed, on the Pi 5: a 16 GB copy, read back over the network, was identical |
 | Refusing disks in use, partitions, or a wrong serial | Passed | Passed, in simulation |
 | Restore to a larger disk, compared byte for byte | Passed | Same code |
-| Raspberry Pi Imager writes and verifies an image | Passed | Same file format |
+| Raspberry Pi Imager writes and verifies an image | Passed | Passed: written and verified on a USB SSD from Windows |
 | New-server mode | Passed, in simulation | Passed, in simulation |
-| **Booting a restored disk in a real Pi 5** | **Passed**, on a new SSD of a different make | **Not yet repeated on a Pi** |
+| **Booting a restored disk in a real Pi 5** | **Passed**, on a new SSD of a different make | **Passed**: software, services, shares and network ports matched, and OMV login and Plex playback worked |
 
-Try a restore once with a spare disk before you rely on it. Reports of what worked, or didn't, are welcome in Issues. Please remove serial numbers, addresses and names first.
+All of this was done on one server, so yours may differ. Try a restore once with a spare disk before you rely on it. Reports of what worked, or didn't, are welcome in Issues. Please remove serial numbers, addresses and names first.
 
 ## What's in this repository
 

@@ -199,8 +199,8 @@ openmediavault	8.9.4-1
 <h2 id="s3">3. Install the plugin</h2>
 <p>OMV's <b>System › Plugins</b> page only lists plugins from online repositories, so this one is installed from a terminal. Afterwards it works like any other plugin.</p>
 <h3>In one step</h3>
-<p>This downloads the plugin, checks the download and installs it. Look for a line ending in <b>OK</b>.</p>
-<div class="cmd"><span class="where">On the server</span><pre><code>U=https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist; P=openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb; cd "$(mktemp -d)" &amp;&amp; chmod 755 . &amp;&amp; wget -nv "$U/$P" "$U/SHA256SUMS" &amp;&amp; sha256sum -c SHA256SUMS &amp;&amp; sudo apt install -y "./$P"</code></pre></div>
+<p>This downloads the plugin, checks the download and installs it. It worked if the last line says <b>INSTALLED</b>. A line ending in <b>OK</b> further up only means the download is intact.</p>
+<div class="cmd"><span class="where">On the server</span><pre><code>U=https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist; P=openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb; cd "$(mktemp -d)" &amp;&amp; chmod 755 . &amp;&amp; wget -nv "$U/$P" "$U/SHA256SUMS" &amp;&amp; sha256sum -c SHA256SUMS &amp;&amp; sudo apt install -y "./$P" &amp;&amp; echo INSTALLED</code></pre></div>
 <p>Then go to step 4. To do it piece by piece instead, start with step 1.</p>
 <h3>Step 1 – Get the file onto the server</h3>
 <p>Either download it on the server:</p>
@@ -677,18 +677,19 @@ System
 
 <h2 id="s15" class="keep">15. What has been tested, license and disclaimer</h2>
 <h3>Tested</h3>
-<p>The tools were developed on one server: a Raspberry Pi 5 with Debian 13, openmediavault 8.9.4 and Plex, a USB SSD system disk, and USB and NVMe data disks. This public version, 1.1.0, has generic names and extra checks for other setups.</p>
+<p>The tools were developed on one server: a Raspberry Pi 5 with Debian 13, openmediavault 8.9.4 and Plex, a USB SSD system disk, and USB and NVMe data disks. This public version, 1.1.0, has generic names and extra checks for other setups. Its full recovery test used openmediavault 8.9.5.</p>
 <table>
 <tr><th>Test</th><th>Original version, on the Pi 5</th><th>Public version 1.1.0</th></tr>
+<tr><td>Install with the one-step command</td><td>Not in that version</td><td>Passed, on the Pi 5</td></tr>
 <tr><td>Make and check an image while the server runs</td><td>Passed</td><td>Passed, on the Pi 5</td></tr>
 <tr><td>Plugin page: list, create, check</td><td>Passed</td><td>Passed, on the Pi 5</td></tr>
-<tr><td>Disk health check</td><td>Passed</td><td>Passed, on the Pi 5, from the terminal</td></tr>
+<tr><td>Disk health check</td><td>Passed</td><td>Passed, on the Pi 5, from the page and the terminal</td></tr>
 <tr><td>Copy an image to a shared folder</td><td>Not in that version</td><td>Passed, on the Pi 5: a 16 GB copy, read back on a Windows computer over the network, was identical</td></tr>
 <tr><td>Refusing to overwrite disks in use, partitions, or after a wrong serial</td><td>Passed</td><td>Passed, in simulation</td></tr>
 <tr><td>Restore to a larger disk, compared byte for byte</td><td>Passed</td><td>Same code</td></tr>
-<tr><td>Raspberry Pi Imager writes and verifies an image</td><td>Passed</td><td>Same file format</td></tr>
+<tr><td>Raspberry Pi Imager writes and verifies an image</td><td>Passed</td><td>Passed: written and verified on a USB SSD from Windows</td></tr>
 <tr><td>New-server mode: new name, keys and network identity</td><td>Passed, in simulation</td><td>Passed, in simulation</td></tr>
-<tr><td><b>Booting a restored disk in a real Raspberry Pi 5</b></td><td><b>Passed</b>: started from a new SSD of a different make; packages, services and settings matched</td><td><b>Not yet repeated on a Pi.</b> Try it once with a spare disk before you rely on it.</td></tr>
+<tr><td><b>Booting a restored disk in a real Raspberry Pi 5</b></td><td><b>Passed</b>: started from a new SSD of a different make; packages, services and settings matched</td><td><b>Passed</b>: software, services, shares and network ports matched, and OMV login and Plex playback worked. This was one server, so try it once with a spare disk before you rely on it.</td></tr>
 </table>
 <h3>License and disclaimer</h3>
 <p>Released under the <b>MIT License</b>: you may use, change and share these tools and this guide freely, as long as you keep the copyright and license notice. See the <code>LICENSE</code> file.</p>

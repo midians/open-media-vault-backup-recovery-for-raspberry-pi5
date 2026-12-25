@@ -5,7 +5,8 @@
 - New **Copy to a shared folder** button on the System Image page, so getting an image off the server no longer needs a terminal. The copy is checked, and only the user you choose can open it.
 - New command: `raspi5-omv-image copy IMAGE FOLDER USER`.
 - New two-page quick guide, written for beginners. The long guide is now the detailed reference.
-- The plugin can be installed with one command, which also checks the download.
+- The plugin can be installed with one command, which also checks the download. It ends with `INSTALLED` when it worked.
+- The whole process, from install to starting a restored disk, has been tested with this version on a real Raspberry Pi 5.
 
 ## 1.0.1 (December 2026)
 

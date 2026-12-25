@@ -38,8 +38,8 @@ code{font-family:Consolas,Menlo,monospace;font-size:.92em;background:#edf2f7;pad
 <div class="cmd"><pre><code>ssh <span class="ph">user</span>@<span class="ph">192.168.1.50</span></code></pre><button class="copy" type="button" aria-label="Copy command" data-copy="ssh user@192.168.1.50"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
 If it asks whether to continue connecting, type <b>yes</b>. Then type your password. Nothing shows while you type; that's normal.</li>
 <li>Copy this whole box, paste it, and press Enter. It downloads the plugin, checks it and installs it:
-<div class="cmd"><pre><code>U=https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist; P=openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb; cd "$(mktemp -d)" &amp;&amp; chmod 755 . &amp;&amp; wget -nv "$U/$P" "$U/SHA256SUMS" &amp;&amp; sha256sum -c SHA256SUMS &amp;&amp; sudo apt install -y "./$P"</code></pre><button class="copy" type="button" aria-label="Copy command" data-copy="U=https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist; P=openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb; cd &quot;$(mktemp -d)&quot; &amp;&amp; chmod 755 . &amp;&amp; wget -nv &quot;$U/$P&quot; &quot;$U/SHA256SUMS&quot; &amp;&amp; sha256sum -c SHA256SUMS &amp;&amp; sudo apt install -y &quot;./$P&quot;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
-You should see a line ending in <b>OK</b>. Type your password again if asked. When it finishes, close the window.</li>
+<div class="cmd"><pre><code>U=https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist; P=openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb; cd "$(mktemp -d)" &amp;&amp; chmod 755 . &amp;&amp; wget -nv "$U/$P" "$U/SHA256SUMS" &amp;&amp; sha256sum -c SHA256SUMS &amp;&amp; sudo apt install -y "./$P" &amp;&amp; echo INSTALLED</code></pre><button class="copy" type="button" aria-label="Copy command" data-copy="U=https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist; P=openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb; cd &quot;$(mktemp -d)&quot; &amp;&amp; chmod 755 . &amp;&amp; wget -nv &quot;$U/$P&quot; &quot;$U/SHA256SUMS&quot; &amp;&amp; sha256sum -c SHA256SUMS &amp;&amp; sudo apt install -y &quot;./$P&quot; &amp;&amp; echo INSTALLED"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+Type your password again if asked. It worked if the last line says <b>INSTALLED</b>. Then close the window.</li>
 </ol>
 <h2>Make your backup (about 10 minutes)</h2>
 <ol>
@@ -59,7 +59,7 @@ You should see a line ending in <b>OK</b>. Type your password again if asked. Wh
 <h2>If you get stuck</h2>
 <ul>
 <li><b>It won't connect:</b> in OMV, turn on <b>Services › SSH</b>. Under <b>Users › Users</b>, edit your user and add the groups <code>_ssh</code> and <code>sudo</code>. Save, apply the changes, and try again.</li>
-<li><b>No line ending in OK:</b> nothing was installed. Check the internet connection and paste the box again.</li>
+<li><b>The last line isn't INSTALLED:</b> it didn't finish. Check the internet connection and paste the box again.</li>
 <li><b>No System Image page:</b> press Ctrl+F5 again, or log out of OMV and back in.</li>
 <li><b>A button is grey:</b> click an image in the list first. Until then, the check mark and folder can't be used.</li>
 <li><b>No shared folder yet:</b> make one under <b>Storage › Shared Folders</b>, then share it under <b>Services › SMB/CIFS</b>.</li>
@@ -107,7 +107,7 @@ You should see a line ending in <b>OK</b>. Type your password again if asked. Wh
 <li>Write the backup again, or try another disk or an older backup.</li>
 <li>Does the old disk still work? Put it back on its own, and you're where you started.</li>
 </ul>
-<div class="note"><b>Practise once, on a calm day.</b> Side 1 has been done on a real Raspberry Pi 5 with this version (1.1.0). A full recovery has been done with the version it's based on, but not with this one yet.</div>
+<div class="note"><b>Practise once, on a calm day.</b> Both sides have been done on a real Raspberry Pi 5 with this version (1.1.0). Your server may differ, so try it before you need it.</div>
 <p class="foot">Stuck, or want the details? See the Detailed reference in the same project. This is an independent community project, provided "as is", without warranty. Not endorsed by openmediavault, Raspberry Pi Ltd or Plex.</p>
 </section>
 <script>
