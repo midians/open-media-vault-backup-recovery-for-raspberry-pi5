@@ -71,6 +71,64 @@ data:
                 method: verify
                 params:
                   name: "{{ _selected[0].name }}"
+      - type: iconButton
+        tooltip: _("Copy the selected image to a shared folder")
+        icon: mdi:folder-arrow-down-outline
+        enabledConstraints:
+          minSelected: 1
+          maxSelected: 1
+        execute:
+          type: formDialog
+          formDialog:
+            title: _("Copy image to a shared folder")
+            fields:
+              - type: hint
+                hintType: info
+                text: _("Puts the image and its .info file in a shared folder, so you can open them from your computer and copy them to a USB drive.")
+              - type: textInput
+                name: name
+                label: _("Image")
+                value: "{{ _selected[0].name }}"
+                readonly: true
+              - type: sharedFolderSelect
+                name: sharedfolderref
+                label: _("Shared folder")
+                hint: _("A folder you can already open from your computer.")
+                hasCreateButton: false
+                validators:
+                  required: true
+              - type: select
+                name: user
+                label: _("Who may open it")
+                hint: _("The user name you use to open the shared folder. The image contains passwords, so nobody else gets access to it.")
+                valueField: name
+                textField: name
+                store:
+                  proxy:
+                    service: UserMgmt
+                    get:
+                      method: enumerateUsers
+                  sorters:
+                    - dir: asc
+                      prop: name
+                validators:
+                  required: true
+            buttons:
+              submit:
+                text: _("Copy")
+                execute:
+                  type: taskDialog
+                  taskDialog:
+                    config:
+                      title: _("Copy image to a shared folder")
+                      startOnInit: true
+                      request:
+                        service: Raspi5Image
+                        method: copy
+                        params:
+                          name: "{{ name }}"
+                          sharedfolderref: "{{ sharedfolderref }}"
+                          user: "{{ user }}"
       - template: delete
         execute:
           type: request

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (December 2026)
+
+- New **Copy to a shared folder** button on the System Image page, so getting an image off the server no longer needs a terminal. The copy is checked, and only the user you choose can open it.
+- New command: `raspi5-omv-image copy IMAGE FOLDER USER`.
+- New two-page quick guide, written for beginners. The long guide is now the detailed reference.
+- The plugin can be installed with one command, which also checks the download.
+
 ## 1.0.1 (December 2026)
 
 - `raspi5-omv-health` reads the wear of SSDs that only report the life they have left, and says "life used unknown" when a disk reports no wear at all.

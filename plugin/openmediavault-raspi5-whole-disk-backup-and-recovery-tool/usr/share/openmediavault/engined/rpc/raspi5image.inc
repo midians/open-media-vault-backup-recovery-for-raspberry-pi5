@@ -25,6 +25,7 @@ class OMVRpcServiceRaspi5Image extends \OMV\Rpc\ServiceAbstract
         $this->registerMethod("getList");
         $this->registerMethod("create");
         $this->registerMethod("verify");
+        $this->registerMethod("copy");
         $this->registerMethod("delete");
         $this->registerMethod("health");
     }
@@ -101,6 +102,16 @@ class OMVRpcServiceRaspi5Image extends \OMV\Rpc\ServiceAbstract
         $this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
         $this->validateMethodParams($params, "rpc.raspi5image.name");
         return $this->runBg([self::IMAGE_TOOL, "verify", $this->findImage($params['name'])]);
+    }
+
+    /** Copy an image to a shared folder, readable only by the chosen user. */
+    public function copy($params, $context)
+    {
+        $this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+        $this->validateMethodParams($params, "rpc.raspi5image.copy");
+        $folder = \OMV\Rpc\Rpc::call("ShareMgmt", "getPath",
+            ["uuid" => $params['sharedfolderref']], $context);
+        return $this->runBg([self::IMAGE_TOOL, "copy", $this->findImage($params['name']), $folder, $params['user']]);
     }
 
     public function delete($params, $context)

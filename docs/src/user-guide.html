@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open Media Vault Backup &amp; Recovery for Raspberry Pi 5 – User Guide</title>
+<title>Open Media Vault Backup &amp; Recovery for Raspberry Pi 5 – Detailed Reference</title>
 <style>
 :root{
   --ink:#1d2430; --muted:#5b6574; --line:#d9dee6; --paper:#ffffff; --soft:#f4f6f9;
@@ -108,8 +108,8 @@ h4{margin:1.4rem 0 .4rem}
 <body>
 <main>
 <h1>Open Media Vault Backup &amp; Recovery for Raspberry Pi 5</h1>
-<p class="sub"><b>User guide.</b> Make, check, copy and restore a whole-disk system image of an openmediavault 8 server on a Raspberry Pi 5, or use one to build a second server.<br>
-Plugin: <code>openmediavault-raspi5-whole-disk-backup-and-recovery-tool</code> 1.0.1 &nbsp;·&nbsp; December 2026</p>
+<p class="sub"><b>Detailed reference.</b> New here? Start with the two-page <b>quick guide</b> in the same folder; it covers everything most people need. This document has the details: make, check, copy and restore a whole-disk system image of an openmediavault 8 server on a Raspberry Pi 5, or use one to build a second server.<br>
+Plugin: <code>openmediavault-raspi5-whole-disk-backup-and-recovery-tool</code> 1.1.0 &nbsp;·&nbsp; December 2026</p>
 
 <div class="box">
 <strong>How to read this guide</strong>
@@ -198,23 +198,27 @@ openmediavault	8.9.4-1
 
 <h2 id="s3">3. Install the plugin</h2>
 <p>OMV's <b>System › Plugins</b> page only lists plugins from online repositories, so this one is installed from a terminal. Afterwards it works like any other plugin.</p>
+<h3>In one step</h3>
+<p>This downloads the plugin, checks the download and installs it. Look for a line ending in <b>OK</b>.</p>
+<div class="cmd"><span class="where">On the server</span><pre><code>U=https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist; P=openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb; cd "$(mktemp -d)" &amp;&amp; chmod 755 . &amp;&amp; wget -nv "$U/$P" "$U/SHA256SUMS" &amp;&amp; sha256sum -c SHA256SUMS &amp;&amp; sudo apt install -y "./$P"</code></pre></div>
+<p>Then go to step 4. To do it piece by piece instead, start with step 1.</p>
 <h3>Step 1 – Get the file onto the server</h3>
 <p>Either download it on the server:</p>
-<div class="cmd"><span class="where">On the server</span><pre><code>cd /tmp &amp;&amp; wget https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.1_all.deb</code></pre></div>
+<div class="cmd"><span class="where">On the server</span><pre><code>cd /tmp &amp;&amp; wget https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb</code></pre></div>
 <p>or download it on your computer from the <code>dist</code> folder of this project and copy it over:</p>
-<div class="cmd"><span class="where">On your computer, in the folder holding the file</span><pre><code>scp openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.1_all.deb <span class="ph">user</span>@<span class="ph">192.168.1.50</span>:/tmp/</code></pre></div>
+<div class="cmd"><span class="where">On your computer, in the folder holding the file</span><pre><code>scp openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb <span class="ph">user</span>@<span class="ph">192.168.1.50</span>:/tmp/</code></pre></div>
 <p>With a different SSH port, add <code>-P <span class="ph">PORT</span></code> (capital P) after <code>scp</code>.</p>
 <h3>Step 2 – Check the download</h3>
-<div class="cmd"><span class="where">On the server</span><pre><code>sha256sum /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.1_all.deb</code></pre></div>
+<div class="cmd"><span class="where">On the server</span><pre><code>sha256sum /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb</code></pre></div>
 <p>The long number must match the one in <code>dist/SHA256SUMS</code> in this project. If it doesn't, download the file again.</p>
 <h3>Step 3 – Install it</h3>
-<div class="cmd"><span class="where">On the server</span><pre><code>sudo apt install /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.0.1_all.deb</code></pre></div>
+<div class="cmd"><span class="where">On the server</span><pre><code>sudo apt install /tmp/openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb</code></pre></div>
 <p>If asked <code>Do you want to continue? [Y/n]</code>, press Enter.</p>
 <div class="out good"><div class="label">✔ Normal <small>example, shortened</small></div><pre>Installing:
   openmediavault-raspi5-whole-disk-backup-and-recovery-tool
 ...
-Unpacking openmediavault-raspi5-whole-disk-backup-and-recovery-tool (1.0.1) ...
-<span class="g">Setting up openmediavault-raspi5-whole-disk-backup-and-recovery-tool (1.0.1) ...</span>
+Unpacking openmediavault-raspi5-whole-disk-backup-and-recovery-tool (1.1.0) ...
+<span class="g">Setting up openmediavault-raspi5-whole-disk-backup-and-recovery-tool (1.1.0) ...</span>
 Processing triggers for openmediavault (8.9.4-1) ...
 Updating workbench configuration files ...
 Restarting engine daemon ...</pre></div>
@@ -237,12 +241,13 @@ E: Unable to satisfy dependencies.</span></pre></div>
 <div class="box"><strong>Without the plugin</strong><p>The two commands also work on their own. Copy <code>raspi5-omv-image</code> and <code>raspi5-omv-health</code> from the <code>tools</code> folder to the server, then run <code>sudo install -m 755 raspi5-omv-image raspi5-omv-health /usr/local/sbin/</code> in the folder holding them.</p></div>
 
 <h2 id="s4">4. The System Image page</h2>
-<figure><img src="{{IMG:plugin-page}}" alt="System Image page listing three images"><figcaption>Figure 1 – System › System Image</figcaption>
+<figure><img src="{{IMG:plugin-page}}" alt="System Image page listing two images"><figcaption>Figure 1 – System › System Image</figcaption>
 <ol class="callouts">
 <li><b>System › System Image</b> in the left menu.</li>
 <li>The saved images, newest first. Click a row to select it.</li>
 <li><b>Create image</b>: makes a new image.</li>
 <li><b>Check image</b>: checks the selected image. Greyed out until you select one.</li>
+<li><b>Copy to a shared folder</b>: puts a copy where you can open it from your computer (<a href="#s7">section 7</a>). Greyed out until you select one.</li>
 <li><b>Delete</b>: deletes the selected image. Greyed out until you select one.</li>
 <li><b>Disk health</b>: a menu with the health check and disk scans.</li>
 <li><b>Reload</b>: refreshes the list.</li>
@@ -317,6 +322,22 @@ e2fsck 1.47.2 (1-Jan-2025)
 
 <h2 id="s7">7. Copy the image to another computer</h2>
 <div class="box warn"><strong>Why this matters</strong><p>Images are saved on a data disk in the server. If the server is lost, stolen or damaged, they go with it. Keep at least one copy somewhere else.</p></div>
+<h3>With the button (easiest)</h3>
+<ol class="steps">
+<li>In OMV, open <b>System › System Image</b>, click the image, then click <b>Copy to a shared folder</b> (the folder icon).</li>
+<li>Fill in the form and click <b>Copy</b>. The copy is checked before you see <b>DONE</b>.</li>
+<li>On your computer, open the shared folder and copy both files, <code>.img.zst</code> and <code>.info</code>, to a USB drive or another disk. The drive must be formatted as exFAT, NTFS, APFS or ext4; FAT32 can't hold files this large.</li>
+<li>Delete the two files from the shared folder.</li>
+</ol>
+<figure><img src="{{IMG:plugin-copy}}" alt="Form for copying an image to a shared folder" style="max-width:512px"><figcaption>Copy image to a shared folder (example names)</figcaption>
+<ol class="callouts"><li>The image you selected.</li><li>A shared folder you can already open from your computer. It must be on a data disk with enough free space.</li><li>The user name you open that folder with. Only this user can open the copy, because it contains the server's passwords.</li><li><b>Copy</b> starts it.</li></ol></figure>
+<p>From a terminal, the same thing is:</p>
+<div class="cmd"><span class="where">On the server</span><pre><code>sudo raspi5-omv-image copy <span class="ph">IMAGE</span> <span class="ph">FOLDER</span> <span class="ph">USER</span></code></pre></div>
+<div class="out bad"><div class="label">✘ Something is wrong <small>examples</small></div><pre><span class="r">ERROR: not enough free space in this shared folder: need 18 GB
+ERROR: the shared folder was not found: /srv/dev-disk-by-uuid-…/backups
+ERROR: the copy does not match its checksum. Check the image itself with Check image, then try again</span></pre></div>
+<p><b>What to do:</b> choose a folder on a disk with more space, check that the disk is connected, or check the image as in <a href="#s6">section 6</a>. An unfinished copy is removed for you.</p>
+<p>The methods below copy straight to your computer, without a shared folder.</p>
 <h3>Mac or Linux</h3>
 <p>Only the administrator can read the image files, so this command asks for your server password, then copies the image and its <code>.info</code> file into the current folder. Replace the four placeholders: the image name without its ending, the user, the address and the folder shown by <code>raspi5-omv-image list</code>.</p>
 <ol class="steps">
@@ -645,6 +666,7 @@ System
 <tr><td>Make an image</td><td><code>sudo raspi5-omv-image create</code></td></tr>
 <tr><td>List images</td><td><code>sudo raspi5-omv-image list</code></td></tr>
 <tr><td>Check an image</td><td><code>sudo raspi5-omv-image verify <span class="ph">IMAGE</span></code></td></tr>
+<tr><td>Copy an image to a shared folder</td><td><code>sudo raspi5-omv-image copy <span class="ph">IMAGE</span> <span class="ph">FOLDER</span> <span class="ph">USER</span></code></td></tr>
 <tr><td>Write an image to a spare disk</td><td><code>sudo raspi5-omv-image restore <span class="ph">IMAGE</span> /dev/<span class="ph">sdX</span></code></td></tr>
 <tr><td>Save to a different folder</td><td><code>sudo raspi5-omv-image create --dest <span class="ph">FOLDER</span></code></td></tr>
 <tr><td>Keep more or fewer images</td><td><code>sudo raspi5-omv-image create --keep <span class="ph">5</span></code></td></tr>
@@ -655,11 +677,13 @@ System
 
 <h2 id="s15" class="keep">15. What has been tested, license and disclaimer</h2>
 <h3>Tested</h3>
-<p>The tools were developed on one server: a Raspberry Pi 5 with Debian 13, openmediavault 8.9.4 and Plex, a USB SSD system disk, and USB and NVMe data disks. This public version, 1.0.1, has generic names and extra checks for other setups.</p>
+<p>The tools were developed on one server: a Raspberry Pi 5 with Debian 13, openmediavault 8.9.4 and Plex, a USB SSD system disk, and USB and NVMe data disks. This public version, 1.1.0, has generic names and extra checks for other setups.</p>
 <table>
-<tr><th>Test</th><th>Original version, on the Pi 5</th><th>Public version 1.0.1</th></tr>
-<tr><td>Make and check an image while the server runs</td><td>Passed</td><td><b>Not yet repeated on a Pi</b></td></tr>
-<tr><td>Plugin page: list, create, check, health check</td><td>Passed</td><td><b>Not yet repeated on a Pi</b>; package builds, code checked</td></tr>
+<tr><th>Test</th><th>Original version, on the Pi 5</th><th>Public version 1.1.0</th></tr>
+<tr><td>Make and check an image while the server runs</td><td>Passed</td><td>Passed, on the Pi 5</td></tr>
+<tr><td>Plugin page: list, create, check</td><td>Passed</td><td>Passed, on the Pi 5</td></tr>
+<tr><td>Disk health check</td><td>Passed</td><td>Passed, on the Pi 5, from the terminal</td></tr>
+<tr><td>Copy an image to a shared folder</td><td>Not in that version</td><td>Passed, on the Pi 5: a 16 GB copy, read back on a Windows computer over the network, was identical</td></tr>
 <tr><td>Refusing to overwrite disks in use, partitions, or after a wrong serial</td><td>Passed</td><td>Passed, in simulation</td></tr>
 <tr><td>Restore to a larger disk, compared byte for byte</td><td>Passed</td><td>Same code</td></tr>
 <tr><td>Raspberry Pi Imager writes and verifies an image</td><td>Passed</td><td>Same file format</td></tr>
@@ -671,7 +695,7 @@ System
 <p>Everything here is provided <b>"as is", without warranty of any kind</b>. The authors are not liable for lost data, damaged hardware, downtime or any other loss from using it. You are responsible for choosing the right disk, for testing your own restores and for keeping your images private. See <code>DISCLAIMER.md</code>.</p>
 <p>This is an independent community project. It is not made, endorsed or supported by the openmediavault project, Raspberry Pi Ltd, Plex or Tailscale. Their names and logos belong to their owners, and are used here only to identify the software shown.</p>
 
-<footer>Open Media Vault Backup &amp; Recovery for Raspberry Pi 5 · User guide for version 1.0.1 · Raspberry Pi 5, Debian 13, openmediavault 8.</footer>
+<footer>Open Media Vault Backup &amp; Recovery for Raspberry Pi 5 · Detailed reference for version 1.1.0 · Raspberry Pi 5, Debian 13, openmediavault 8.</footer>
 </main>
 <script>
 (function () {

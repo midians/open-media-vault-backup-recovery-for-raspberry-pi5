@@ -11,6 +11,18 @@
   },
   {
     "type": "rpc",
+    "id": "rpc.raspi5image.copy",
+    "params": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.img\\.zst$", "required": true},
+        "sharedfolderref": {"type": "string", "format": "uuidv4", "required": true},
+        "user": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*$", "required": true}
+      }
+    }
+  },
+  {
+    "type": "rpc",
     "id": "rpc.raspi5image.health",
     "params": {
       "type": "object",

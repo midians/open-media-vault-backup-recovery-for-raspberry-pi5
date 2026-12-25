@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick guide: back up and recover openmediavault on a Raspberry Pi 5</title>
+<style>
+@page{size:Letter;margin:9mm 13mm}
+*{box-sizing:border-box}
+body{font:14px/1.42 "Segoe UI",system-ui,sans-serif;color:#1a202c;max-width:760px;margin:24px auto;padding:0 16px}
+h1{font-size:24px;margin:0}.side+.side{margin-top:48px}
+.sub{color:#4a5568;margin:2px 0 8px}
+h2{font-size:16px;margin:12px 0 5px;padding-bottom:3px;border-bottom:2px solid #dd6b20}
+ol,ul{margin:0;padding-left:22px}li{margin:3px 0}
+.warn{background:#fff3e0;border-left:5px solid #c05621;padding:7px 12px;margin:9px 0}
+.note{background:#ebf4ff;border-left:5px solid #2b6cb0;padding:7px 12px;margin:9px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+code{font-family:Consolas,Menlo,monospace;font-size:.92em;background:#edf2f7;padding:0 4px;border-radius:3px}
+.cmd{position:relative;margin:5px 0}
+.cmd pre{margin:0;background:#161b26;color:#e2e8f0;border-radius:6px;padding:8px 52px 8px 11px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd code{background:none;color:inherit;padding:0;font-size:12px}.ph{color:#f6ad55;font-style:italic}
+.copy,.cmd a.pcopy{position:absolute;right:8px;bottom:7px;background:#2a3242;color:#cdd6e6;border:1px solid #4a566e;border-radius:5px;padding:4px 6px;cursor:pointer}
+.copy svg{width:14px;height:14px;display:block}a.pcopy svg{width:12px;height:12px}.copy.done{background:#276749}
+.p{margin:0 0 3px}.ic{width:16px;height:16px;vertical-align:-3px;margin:0 1px}.foot{color:#4a5568;font-size:12px;margin-top:10px;border-top:1px solid #cbd5e0;padding-top:6px}
+@media(max-width:600px){.cols{grid-template-columns:1fr}}
+@media print{h2{margin:9px 0 4px}.warn,.note{margin:7px 0;padding:6px 12px}li{margin:2px 0}body{font-size:12.2px;margin:0;padding:0;max-width:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.side+.side{break-before:page;margin-top:0}.cmd code{font-size:10.6px}}
+</style></head><body>
+<section class="side">
+<h1>1. Back up</h1>
+<p class="sub">For openmediavault (OMV) 8 on a Raspberry Pi 5. Do this side today, while everything works. Side 2 is for the day it doesn't.</p>
+<div class="note"><b>The idea:</b> you save a copy of your server's whole system disk as one file. If that disk ever dies, you put the file on a spare disk, swap the disks, and your server is back. No reinstalling, no setting everything up again.</div>
+<h2>Will it work for me?</h2>
+<ul>
+<li>You have a <b>Raspberry Pi 5</b> running <b>openmediavault 8</b>. PCs and older Pis won't work.</li>
+<li>You have a separate data disk in OMV, with free space of about 2.5 times what your system disk uses.</li>
+</ul>
+<h2>Install it (once, about 5 minutes)</h2>
+<p class="p">This is the only part that needs typing. After this, everything is buttons.</p>
+<ol>
+<li>On your computer, open <b>PowerShell</b> (Windows) or <b>Terminal</b> (Mac, Linux). Connect to your server, using your own user name and the address you open OMV with:
+<div class="cmd"><pre><code>ssh <span class="ph">user</span>@<span class="ph">192.168.1.50</span></code></pre><button class="copy" type="button" aria-label="Copy command" data-copy="ssh user@192.168.1.50"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+If it asks whether to continue connecting, type <b>yes</b>. Then type your password. Nothing shows while you type; that's normal.</li>
+<li>Copy this whole box, paste it, and press Enter. It downloads the plugin, checks it and installs it:
+<div class="cmd"><pre><code>U=https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist; P=openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb; cd "$(mktemp -d)" &amp;&amp; chmod 755 . &amp;&amp; wget -nv "$U/$P" "$U/SHA256SUMS" &amp;&amp; sha256sum -c SHA256SUMS &amp;&amp; sudo apt install -y "./$P"</code></pre><button class="copy" type="button" aria-label="Copy command" data-copy="U=https://github.com/midians/open-media-vault-backup-recovery-for-raspberry-pi5/raw/main/dist; P=openmediavault-raspi5-whole-disk-backup-and-recovery-tool_1.1.0_all.deb; cd &quot;$(mktemp -d)&quot; &amp;&amp; chmod 755 . &amp;&amp; wget -nv &quot;$U/$P&quot; &quot;$U/SHA256SUMS&quot; &amp;&amp; sha256sum -c SHA256SUMS &amp;&amp; sudo apt install -y &quot;./$P&quot;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+You should see a line ending in <b>OK</b>. Type your password again if asked. When it finishes, close the window.</li>
+</ol>
+<h2>Make your backup (about 10 minutes)</h2>
+<ol>
+<li>Open OMV in your browser, press <b>Ctrl+F5</b> (Mac: Cmd+Shift+R), and log in.</li>
+<li>Go to <b>System › System Image</b>. Click the <b>camera</b> button <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/></svg>, then <b>Start</b>. You can keep using your server.</li>
+<li>Wait for the line that starts with <b>DONE</b>, then click <b>Close</b>.</li>
+<li>Click your new image in the list. The grey buttons above it light up. Click the <b>check mark</b> <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>. <b>GOOD</b> means the backup is healthy.</li>
+</ol>
+<h2>Keep a copy somewhere else</h2>
+<p class="p">A backup inside the server can be lost with the server, so put a copy on a USB drive.</p>
+<ol>
+<li>Click your image again so its row is highlighted, then the <b>folder</b> button <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h6l2 3h10v11H3z"/><path d="M12 10.5v5M9.5 13.5l2.5 2.5 2.5-2.5"/></svg>. Choose a shared folder you can already open from your computer, choose your user name, and click <b>Copy</b>. Wait for <b>DONE</b>.</li>
+<li>On your computer, open that folder. Copy <b>both</b> new files to a USB drive: the big one ending in <code>.img.zst</code> and the tiny one ending in <code>.info</code>. If Windows says the file is too large, format the drive as <b>exFAT</b> first (this erases the drive).</li>
+<li>Delete the two files from the shared folder. Put the USB drive somewhere safe.</li>
+</ol>
+<div class="warn"><b>Treat that USB drive like your house keys.</b> The backup contains your server's passwords. Never put it online.</div>
+<h2>If you get stuck</h2>
+<ul>
+<li><b>It won't connect:</b> in OMV, turn on <b>Services › SSH</b>. Under <b>Users › Users</b>, edit your user and add the groups <code>_ssh</code> and <code>sudo</code>. Save, apply the changes, and try again.</li>
+<li><b>No line ending in OK:</b> nothing was installed. Check the internet connection and paste the box again.</li>
+<li><b>No System Image page:</b> press Ctrl+F5 again, or log out of OMV and back in.</li>
+<li><b>A button is grey:</b> click an image in the list first. Until then, the check mark and folder can't be used.</li>
+<li><b>No shared folder yet:</b> make one under <b>Storage › Shared Folders</b>, then share it under <b>Services › SMB/CIFS</b>.</li>
+</ul>
+<p class="foot"><b>When to do it again:</b> after big changes, and before trips. The server keeps your newest 3 backups and removes older ones by itself.</p>
+</section>
+
+<section class="side">
+<h1>2. Recover</h1>
+<p class="sub">Take a breath. Your movies, photos and files are on your other disks, and this doesn't touch them.</p>
+<div class="note"><b>The plan:</b> put your backup on a spare disk, swap the disks, turn the Pi on. Your server comes back as it was on the day of the backup.</div>
+<h2>What you need</h2>
+<ul>
+<li>Your backup, the file ending in <code>.img.zst</code>.</li>
+<li>A spare USB SSD (best) or a microSD card. 64 GB is enough for most servers. A bare SSD needs a USB adapter.</li>
+<li>Any computer, with the free <b>Raspberry Pi Imager</b> from raspberrypi.com/software</li>
+</ul>
+<h2>Put the backup on the spare disk</h2>
+<div class="warn"><b>This erases the disk you choose.</b> Unplug every other USB disk first, except the one holding your backup. Not sure which disk is which? Unplug the spare: the one that disappears from the list is the right one.</div>
+<ol>
+<li>Plug the spare disk into your computer. If Windows offers to format it, click <b>Cancel</b>.</li>
+<li>Open Raspberry Pi Imager. For the device, choose <b>Raspberry Pi 5</b>.</li>
+<li>For the operating system, scroll to the bottom, choose <b>Use custom</b>, and pick your <code>.img.zst</code> file as it is.</li>
+<li>For the storage, choose the spare disk. Go by its size, because the name may be the adapter's.</li>
+<li>If it offers to customise settings, <b>skip that</b> (answer <b>No</b>). Your backup already has your settings.</li>
+<li>Click <b>Write</b> and confirm. Wait until it has finished writing <b>and</b> verifying, then unplug the disk.</li>
+</ol>
+<h2>Swap the disks</h2>
+<ol>
+<li>If the server still responds, shut it down from OMV. When the green light stops flashing, unplug the power.</li>
+<li>Take out the old system disk. Leave your data disks connected.</li>
+<li>Plug the new disk into the same place, then plug the power back in.</li>
+<li>Give it 10 minutes. The first start is slower, and that's normal.</li>
+</ol>
+<div class="warn"><b>Never start the Pi with the old and new system disks both plugged in.</b> They are exact twins, and the Pi can mix them up.</div>
+<h2>You're back</h2>
+<ol>
+<li>Open OMV at its usual address and log in as usual. Check that your shared folders open, and Plex if you use it.</li>
+<li>Ask OMV to watch the new disk's health: <b>Storage › S.M.A.R.T. › Devices</b>, click the disk, <b>Edit</b>, tick <b>Monitoring enabled</b>, save, and apply the changes.</li>
+</ol>
+<h2>If it doesn't start, don't give up yet</h2>
+<ul>
+<li>Wait the full 10 minutes. Always unplug the power before you move a disk.</li>
+<li>Try one of the blue USB ports, or a different USB adapter.</li>
+<li>Write the backup again, or try another disk or an older backup.</li>
+<li>Does the old disk still work? Put it back on its own, and you're where you started.</li>
+</ul>
+<div class="note"><b>Practise once, on a calm day.</b> Side 1 has been done on a real Raspberry Pi 5 with this version (1.1.0). A full recovery has been done with the version it's based on, but not with this one yet.</div>
+<p class="foot">Stuck, or want the details? See the Detailed reference in the same project. This is an independent community project, provided "as is", without warranty. Not endorsed by openmediavault, Raspberry Pi Ltd or Plex.</p>
+</section>
+<script>
+document.querySelectorAll('.copy').forEach(function(b){b.addEventListener('click',function(){
+var t=b.dataset.copy,ok=function(){b.classList.add('done');setTimeout(function(){b.classList.remove('done')},1500)};
+function old(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();if(document.execCommand('copy'))ok();a.remove()}
+if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,old);else old()})});
+</script>
+</body></html>

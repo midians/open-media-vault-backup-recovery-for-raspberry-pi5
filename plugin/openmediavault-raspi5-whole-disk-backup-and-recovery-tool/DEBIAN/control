@@ -1,5 +1,5 @@
 Package: openmediavault-raspi5-whole-disk-backup-and-recovery-tool
-Version: 1.0.1
+Version: 1.1.0
 Architecture: all
 Maintainer: midians <midians@users.noreply.github.com>
 Section: admin
@@ -14,8 +14,8 @@ Description: Raspi5 openmediavault whole-disk backup and recovery tool
  64-bit (Debian 13). It does not make images of PCs or other boards.
  .
  Adds the page System > System Image, which makes bootable, compressed
- images of the whole system disk while the server keeps running, checks and
- deletes them, and runs on-demand disk health checks. An image can recover the
+ images of the whole system disk while the server keeps running, checks,
+ copies and deletes them, and runs on-demand disk health checks. An image can recover the
  same server or build a new one with its own identity.
  .
  Requirements: the system disk must have the standard Raspberry Pi OS layout

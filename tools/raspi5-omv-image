@@ -3,6 +3,7 @@
 #
 #   raspi5-omv-image create [--dest DIR] [--no-plex-thumbs] [--keep N]
 #   raspi5-omv-image verify IMAGE          check the checksum, then mount and inspect the contents
+#   raspi5-omv-image copy IMAGE FOLDER USER   copy an image to a shared folder, readable only by USER
 #   raspi5-omv-image restore IMAGE DISK    write an image to a spare SD card / SSD (ERASES that disk)
 #   raspi5-omv-image list
 #
@@ -28,7 +29,7 @@ PLEX_DB="$PLEX/Plug-in Support/Databases"
 PLEX_SQL="/usr/lib/plexmediaserver/Plex SQLite"
 ID_FILES=(etc/fstab etc/openmediavault/config.xml boot/firmware/cmdline.txt boot/firmware/config.txt
           boot/firmware/kernel_2712.img usr/sbin/omv-salt)
-WORK="" LOOP="" PART="" plex=""
+WORK="" LOOP="" PART="" COPY="" plex=""
 
 say() { printf '[%(%H:%M:%S)T] %s\n' -1 "$*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -46,6 +47,7 @@ cleanup() {
         rmdir "$WORK/img" "$WORK/src" "$WORK" 2>/dev/null || true
     fi
     [ -n "$PART" ] && rm -f -- "$PART.raw" "$PART.zst"
+    if [ -n "$COPY" ]; then rm -f -- "$COPY"/*.img.zst "$COPY"/*.info; rmdir "$COPY"; fi
     exit $rc
 }
 
@@ -247,6 +249,32 @@ verify() {
     say "GOOD: checksum, file systems, boot settings, OMV config${plex} all check out"
 }
 
+copy() {  # copy an image and its .info file to a shared folder, so another computer can fetch them
+    local img=${1:?which image?} folder=${2:?which folder?} user=${3:?which user may open it?} info name size free
+    info=${img%.img.zst}.info; name=$(basename "${img%.img.zst}")
+    [ -f "$img" ] || die "no such image: $img"
+    [ -f "$info" ] || die "the .info file that belongs to this image is missing"
+    [ -d "$folder" ] || die "the shared folder was not found: $folder"
+    id -u -- "$user" >/dev/null 2>&1 || die "there is no user called $user"
+    [ "$(disk_of "$(findmnt -nvo SOURCE -T "$folder")")" != "$(disk_of "$(findmnt -no SOURCE /)")" ] \
+        || die "this shared folder is on the system disk; choose one on a data disk"
+    size=$(stat -c %s "$img"); free=$(df -B1 --output=avail "$folder" | tail -1)
+    [ "$free" -gt $((size + 1073741824)) ] || die "not enough free space in this shared folder: need $((size / 1073741824 + 2)) GB"
+    COPY=$(mktemp -d "$folder/.copying-image.XXXXXX")   # closed to everyone else until the copy is complete
+    say "Copying $name ($(du -h "$img" | cut -f1)). This can take several minutes"
+    nice -n19 ionice -c3 cp -- "$img" "$info" "$COPY/"
+    sync -f "$COPY"
+    say "Checking the copy"
+    [ "$(sha256sum "$COPY/$name.img.zst" | cut -d' ' -f1)" = "$(info_get "$img" sha256)" ] \
+        || die "the copy does not match its checksum. Check the image itself with Check image, then try again"
+    chown -- "$user" "$COPY/$name.img.zst" "$COPY/$name.info"; chmod 600 "$COPY/$name.img.zst" "$COPY/$name.info"
+    mv -fT -- "$COPY/$name.info" "$folder/$name.info"
+    mv -fT -- "$COPY/$name.img.zst" "$folder/$name.img.zst"
+    rmdir "$COPY"; COPY=""
+    say "DONE: both files are in the shared folder. Only $user can open them."
+    say "Next: on your computer, copy them to a USB drive, then delete them from the shared folder."
+}
+
 restore() {
     local img=${1:?which image?} dev size serial answer id
     dev=$(readlink -f "${2:?which disk, e.g. /dev/sdc?}")
@@ -346,7 +374,7 @@ firstboot() {
 
 cmd=${1:-help}; [ $# -gt 0 ] && shift
 case $cmd in
-    create|verify|restore|firstboot|list) [ "$EUID" = 0 ] || die "run this with sudo" ;;
+    create|verify|copy|restore|firstboot|list) [ "$EUID" = 0 ] || die "run this with sudo" ;;
     *) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
 esac
 if [ "$cmd" = list ]; then ls -lht /srv/dev-disk-by-uuid-*/system-images/*.img.zst 2>/dev/null || echo "no images yet"; exit; fi

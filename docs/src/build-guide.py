@@ -3,6 +3,7 @@
 
 The PDF needs Google Chrome, Chromium, Brave or Edge, plus PdfCraft for its copy buttons (see build_pdf.py).
 Run "build-guide.py html" to build only the HTML.
+The quick guide has no separate source: edit docs/quick-guide.html, then run build_pdf.py on it.
 SPDX-License-Identifier: MIT
 """
 import base64, html, pathlib, re, subprocess, sys, tempfile
